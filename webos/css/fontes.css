@@ -1,5 +1,5 @@
 /* VLTV Play | Fontes do aplicativo (Configurações > Fonte).
-   As 5 fontes ficam embutidas no app (pasta fonts/, licença OFL), iguais em LG e Samsung. Só a fonte escolhida é carregada.
+   As 10 fontes ficam embutidas no app (pasta fonts/, licença OFL), iguais em LG e Samsung. Só a fonte escolhida é carregada.
    A fonte vale pela variável --fonte, usada em todo o app. A padrão é a Manrope (js/fonte.js).
    Para trocar a fonte padrão: mude FONTE_INICIAL em js/fonte.js e o primeiro bloco :root abaixo. */
 
@@ -108,6 +108,111 @@
   font-display: swap;
   src: url("../fonts/inter-latin-800-normal.woff2") format("woff2");
 }
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/montserrat-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/montserrat-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/montserrat-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/outfit-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/outfit-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/outfit-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/space-grotesk-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/space-grotesk-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/space-grotesk-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/lexend-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/lexend-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/lexend-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/oswald-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/oswald-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/oswald-latin-700-normal.woff2") format("woff2");
+}
 
 :root { --fonte: "Manrope", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
 html[data-fonte="manrope"] { --fonte: "Manrope", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
@@ -115,3 +220,8 @@ html[data-fonte="dm-sans"] { --fonte: "DM Sans", "LG Smart UI", "Helvetica Neue"
 html[data-fonte="figtree"] { --fonte: "Figtree", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
 html[data-fonte="albert-sans"] { --fonte: "Albert Sans", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
 html[data-fonte="inter"] { --fonte: "Inter", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="montserrat"] { --fonte: "Montserrat", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="outfit"] { --fonte: "Outfit", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="space-grotesk"] { --fonte: "Space Grotesk", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="lexend"] { --fonte: "Lexend", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="oswald"] { --fonte: "Oswald", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }

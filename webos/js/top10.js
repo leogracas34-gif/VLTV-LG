@@ -74,7 +74,8 @@
   // ── Fonte 1: VPS (Mundial + Brasil cruzados) ──────────────────────
   function buscarHome(forcar) {
     // Rede falhou: devolve null (e não um erro solto) para a 2ª tentativa e o preenchimento pelo TMDB funcionarem.
-    return VLTV.vpsDados.obter(forcar).then(function (r) { return r && r.home; }, function () { return null; });
+    // Só o /home (pequeno): não espera o pacote inicial, que é o que mais demora.
+    return VLTV.vpsDados.obterHome(forcar).then(function (h) { return h || null; }, function () { return null; });
   }
 
   function candidatosDaVps(home, tipo) {
@@ -142,13 +143,17 @@
   function lista(tipo) {
     var total = 0;
     var viuVps = false;
-    return Promise.resolve()
-      .then(function () { return buscarHome(false); })
-      // A TV pode estar com a rede lenta: se a VPS não respondeu, tenta mais uma vez.
-      .then(function (home) { return home || buscarHome(true); })
+    // A VPS e o TMDB são consultados AO MESMO TEMPO (antes um esperava o outro).
+    var promTmdb = candidatosDoTmdb(tipo);
+    return buscarHome(false)
+      .then(function (home) {
+        // VPS lenta/fora: só tenta de novo se o TMDB também não trouxe nada (senão já dá para montar a aba).
+        if (home) { return home; }
+        return promTmdb.then(function (t) { return t.length > 0 ? null : buscarHome(true); });
+      })
       .then(function (home) {
         viuVps = !!home;
-        return candidatosDoTmdb(tipo).then(function (doTmdb) {
+        return promTmdb.then(function (doTmdb) {
           // Ordem final: VPS cruzada (Mundial/Brasil) primeiro, tendência do TMDB completando no fim (como o APK).
           var todos = candidatosDaVps(home, tipo).concat(doTmdb);
           var vistos = {};

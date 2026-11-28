@@ -54,8 +54,7 @@
   // ── Séries ────────────────────────────────────────────────────────
   function carregarSeries() {
     if (!permitido()) { seriesMapa = null; return Promise.resolve(); }
-    return VLTV.vpsDados.obter(false).then(function (r) {
-      var home = r && r.home;
+    return VLTV.vpsDados.obterHome(false).then(function (home) {
       if (!home) { return; }
       var mapa = {};
       arr(home.badges_series).forEach(function (b) {

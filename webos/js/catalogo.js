@@ -963,7 +963,16 @@
       var pedidos = [];
       var tipos = ['filmes', 'series'];
       var pendentes = tipos.length;
-      function fim() { if (--pendentes === 0 && pedidos.length > 0) { VLTV.sync.aquecer(pedidos); } }
+      function fim() {
+        if (--pendentes !== 0) { return; }
+        // Top 10 também fica pronto antes de o usuário abrir a aba (abre na hora, como as outras).
+        if (VLTV.top10 && VLTV.top10.permitido()) {
+          tipos.forEach(function (t) {
+            pedidos.unshift({ chave: t + '|top10v3', buscar: function () { return VLTV.top10.lista(t); }, quieto: true });
+          });
+        }
+        if (pedidos.length > 0) { VLTV.sync.aquecer(pedidos); }
+      }
       tipos.forEach(function (t) {
         var c = CONFIG[t];
         VLTV.sync.obter(t + '|cats', c.categorias).then(function (r) {

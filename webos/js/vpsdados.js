@@ -1,6 +1,6 @@
 // VLTV Play - webOS | Dados prontos da VPS (/home = Top 10 e novidades, /catalog/inicial = títulos com capa).
-// O banner da Home, a aba Top 10 e os selos usam os MESMOS dados: baixa uma vez só e reparte (guarda por 5 minutos na memória).
-// /home (pequeno) e /catalog/inicial (grande) são baixados SEPARADOS: o Top 10 e os selos só precisam do /home,
+// O banner da Home e os selos usam os MESMOS dados: baixa uma vez só e reparte (guarda por 5 minutos na memória).
+// /home (pequeno) e /catalog/inicial (grande) são baixados SEPARADOS: os selos só precisam do /home,
 // então não esperam mais o pacote inicial (que é o que mais demora).
 (function () {
   'use strict';

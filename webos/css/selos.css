@@ -1,42 +1,6 @@
-/* VLTV Play | Aba Top 10 (número grande) e selos nas capas de Filmes e Séries. */
+/* VLTV Play | Selos nas capas de Filmes e Séries. */
 
-/* ── Aba Top 10 dentro de Filmes e Séries ───────────────── */
-.lista li.especial.top10 .icone svg { fill: none; stroke: #ffc94d; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .celula { position: relative; }
-
-/* Top 10: número grande e vazado, encostado na borda esquerda da capa (estilo Netflix), em Filmes e em Séries. */
-.grade.grade-top10 .celula { width: 316px; }
-.grade.grade-top10 .celula .capa { width: 206px; margin-left: 110px; position: relative; z-index: 1; }
-.grade.grade-top10 .celula .celula-nome { margin-left: 110px; }
-.celula .rank {
-  position: absolute;
-  left: -2px;
-  top: 100px;
-  width: 124px;
-  height: 212px;
-  text-align: right;
-  font-size: 188px;
-  font-weight: 800;
-  line-height: 212px;
-  letter-spacing: -8px;
-  color: #101118;
-  /* Contorno por sombras (e não -webkit-text-stroke): o stroke aparecia como um "triângulo" nos pontos onde
-     os traços do 2, 3, 5, 6 e 8 se cruzam dentro da própria fonte. A sombra só desenha por fora do número. */
-  -webkit-text-stroke: 0;
-  text-shadow: 3px 0 0 #9ea2b5, -3px 0 0 #9ea2b5, 0 3px 0 #9ea2b5, 0 -3px 0 #9ea2b5,
-    2px 2px 0 #9ea2b5, -2px 2px 0 #9ea2b5, 2px -2px 0 #9ea2b5, -2px -2px 0 #9ea2b5,
-    3px 1px 0 #9ea2b5, -3px 1px 0 #9ea2b5, 3px -1px 0 #9ea2b5, -3px -1px 0 #9ea2b5,
-    1px 3px 0 #9ea2b5, -1px 3px 0 #9ea2b5, 1px -3px 0 #9ea2b5, -1px -3px 0 #9ea2b5;
-  z-index: 0;
-  pointer-events: none;
-}
-.celula .rank.rank-10 { font-size: 140px; letter-spacing: -14px; left: -4px; width: 126px; }
-.painel.ativo:not(.digitando) .celula.sel .rank {
-  text-shadow: 3px 0 0 #fff, -3px 0 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff,
-    2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff,
-    3px 1px 0 #fff, -3px 1px 0 #fff, 3px -1px 0 #fff, -3px -1px 0 #fff,
-    1px 3px 0 #fff, -1px 3px 0 #fff, 1px -3px 0 #fff, -1px -3px 0 #fff;
-}
 
 /* ── Selos nas capas ───────────────────────────────────── */
 /* Etiqueta pequena e centralizada na base da capa, com as laterais livres (como na Netflix). */
@@ -54,7 +18,6 @@
   justify-content: center;
   pointer-events: none;
 }
-.grade.grade-top10 .celula .selo { left: 114px; }
 .celula .selo-txt {
   display: block;
   box-sizing: border-box;

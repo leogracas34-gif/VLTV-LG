@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var COLUNAS = 6;   // (4 no Top 10, que tem o número grande ao lado da capa) 6 por linha, capas grandes que preenchem a largura do painel (6 x 220 = 1320 de 1338 úteis)
+  var COLUNAS = 6;   // 6 por linha, capas grandes que preenchem a largura do painel (6 x 220 = 1320 de 1338 úteis)
   var TAMANHO_LOTE = 18;           // 3 linhas: o que cabe na tela. O resto é desenhado ao navegar/rolar (marcarItem e completarGrade)
   var CAPAS_SIMULTANEAS = 8;       // capas baixando ao mesmo tempo (mais que isso engarrafa a rede da TV)
   var ESPERA_CAPA_MS = 3500;       // capa que não chega em 3,5 s libera a vaga para a próxima
@@ -51,7 +51,6 @@
   var CAT_BUSCA = { category_id: '__busca__', category_name: 'Pesquisar', especial: 'busca' };
   var CAT_FAV = { category_id: '__fav__', category_name: 'Favoritos', especial: 'fav' };
   var CAT_CONT = { category_id: '__cont__', category_name: 'Continuar assistindo', especial: 'cont' };
-  var ICONE_TOP10 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>';
   var ICONE_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M7 4.5v15l12-7.5z"/></svg>';
 
   // Pesquisar e Favoritos sempre aparecem. "Continuar assistindo" fica logo abaixo de Favoritos,
@@ -59,10 +58,6 @@
   function comEspeciais(lista) {
     var topo = [CAT_BUSCA, CAT_FAV];
     if (VLTV.dados.continuarDe(tipo).length > 0) { topo.push(CAT_CONT); }
-    // Top 10 (da VPS): logo abaixo de Favoritos e Continuar assistindo. Fora do perfil infantil e da lista M3U.
-    if (VLTV.top10 && VLTV.top10.permitido()) {
-      topo.push({ category_id: '__top10__', category_name: VLTV.top10.nomeDaAba(tipo), especial: 'top10' });
-    }
     return topo.concat(lista || []);
   }
 
@@ -131,7 +126,7 @@
         li.className = 'especial ' + c.especial;
         var icone = document.createElement('span');
         icone.className = 'icone';
-        icone.innerHTML = c.especial === 'busca' ? ICONE_LUPA : (c.especial === 'cont' ? ICONE_PLAY : (c.especial === 'top10' ? ICONE_TOP10 : ICONE_ESTRELA));
+        icone.innerHTML = c.especial === 'busca' ? ICONE_LUPA : (c.especial === 'cont' ? ICONE_PLAY : ICONE_ESTRELA);
         li.appendChild(icone);
       }
       var nome = document.createElement('span');
@@ -279,7 +274,7 @@
 
   function criarCelula(item, indice) {
     var li = document.createElement('li');
-    li.className = 'celula' + (item.__rank ? ' com-rank' : '');
+    li.className = 'celula';
 
     var capa = document.createElement('div');
     capa.className = 'capa';
@@ -288,9 +283,6 @@
 
     var idItem = item.stream_id || item.series_id || nomeItem;
     var letra = nomeItem.charAt(0).toUpperCase();
-
-    // Top 10: a capa certa já veio do TMDB (pequena e rápida). A do painel pode ser de outro filme de mesmo nome.
-    if (item.__capaTmdb) { url = item.__capaTmdb; }
 
     if (url) {
       var img = document.createElement('img');
@@ -316,13 +308,6 @@
     li.appendChild(nome);
     var selo = criarSelo(tipo, item);
     if (selo) { li.appendChild(selo); }
-    if (item.__rank) {
-      // Posição no Top 10: por cima da capa (fora dela, para a letra/capa do TMDB que entra depois não apagar o número).
-      var rank = document.createElement('span');
-      rank.className = 'rank' + (item.__rank >= 10 ? ' rank-10' : '');
-      rank.textContent = String(item.__rank);
-      li.appendChild(rank);
-    }
     return li;
   }
 
@@ -420,10 +405,6 @@
     if (VLTV.tmdb && VLTV.tmdb.dica) {
       for (var d = 0; d < lista.length; d++) { VLTV.tmdb.dica(tipo, lista[d].stream_id, lista[d]); }   // filmes de mesmo nome: usa a data de entrada no painel
     }
-    // Top 10: capas com o número grande ao lado, então cabem 4 por linha (nas outras listas, 6).
-    var ehTop = lista.length > 0 && !!lista[0].__rank;
-    COLUNAS = ehTop ? 4 : 6;
-    grade.classList.toggle('grade-top10', ehTop);
     itens = lista;
     itemIdx = 0;
     renderizados = 0;
@@ -466,7 +447,6 @@
       aplicarItens(VLTV.dados.continuarDe(tipo), focar);
       return;
     }
-    if (cat.especial === 'top10') { carregarTop10(id, abertura, focar); return; }
     msgVazio = 'Nenhum título nesta categoria.';
 
     itens = [];
@@ -493,30 +473,6 @@
         if (id !== idReq || abertura !== idAbertura) { return; }
         itens = [];
         mensagem(grade, 'Não foi possível carregar. Pressione OK para tentar de novo.');
-      });
-  }
-
-  // Top 10: ranking da VPS procurado no painel do cliente. Fica guardado na TV (abre na hora da 2ª vez em diante).
-  function carregarTop10(id, abertura, focar) {
-    msgVazio = 'O Top 10 não está disponível agora. Tente de novo mais tarde.';
-    itens = [];
-    var espera = setTimeout(function () { if (id === idReq) { mostrarEsqueleto(); } }, 120);
-    var meuTipo = tipo;
-    VLTV.sync.obter(meuTipo + '|top10v4', function () { return VLTV.top10.lista(meuTipo); })
-      .then(function (r) {
-        clearTimeout(espera);
-        if (id !== idReq || abertura !== idAbertura) { return; }
-        aplicarItens(r.dados, focar);
-        r.atualizacao.then(function (novo) {
-          if (!novo || id !== idReq || abertura !== idAbertura || foco !== 'cat') { return; }
-          aplicarItens(novo, false);
-        });
-      })
-      .catch(function (err) {
-        clearTimeout(espera);
-        if (id !== idReq || abertura !== idAbertura) { return; }
-        itens = [];
-        mensagem(grade, (err && err.mensagemTela) || msgVazio);
       });
   }
 
@@ -968,12 +924,6 @@
       var pendentes = tipos.length;
       function fim() {
         if (--pendentes !== 0) { return; }
-        // Top 10 também fica pronto antes de o usuário abrir a aba (abre na hora, como as outras).
-        if (VLTV.top10 && VLTV.top10.permitido()) {
-          tipos.forEach(function (t) {
-            pedidos.unshift({ chave: t + '|top10v4', buscar: function () { return VLTV.top10.lista(t); }, quieto: true });
-          });
-        }
         if (pedidos.length > 0) { VLTV.sync.aquecer(pedidos); }
       }
       tipos.forEach(function (t) {

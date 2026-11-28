@@ -186,8 +186,6 @@ window.VLTV = window.VLTV || {};
     'Ativado': 'On',
     'Desativado': 'Off',
     'Conteúdo bloqueado': 'Blocked content',
-    'Top 10 filmes': 'Top 10 movies',
-    'Top 10 séries': 'Top 10 series',
     'Senha para sair do perfil infantil': 'Password to leave the kids profile',
     'Para sair do perfil infantil será pedida a senha dos pais.': 'The parent password will be asked to leave the kids profile.',
     'Perfil infantil sem senha para sair (padrão). Ative para que só os pais saiam dele, digitando a senha.': 'Kids profile has no exit password (default). Turn on so only parents can leave it, by entering the password.',
@@ -592,7 +590,7 @@ window.VLTV = window.VLTV || {};
   }
 
   // Nomes de categoria vêm do painel TODOS EM CAIXA ALTA ("FILMES | LANÇAMENTO"). Aqui viram escrita normal
-  // ("Filmes | Lançamento"), igual às abas do próprio app (Favoritos, Top 10 filmes). Nome que já vem
+  // ("Filmes | Lançamento"), igual às abas do próprio app (Favoritos). Nome que já vem
   // misturado (maiúsculas e minúsculas) é respeitado como está.
   var SIGLAS = { 'hd': 1, 'fhd': 1, 'uhd': 1, 'tv': 1, 'dc': 1, 'hbo': 1, 'nba': 1, 'nfl': 1, 'ufc': 1, 'wwe': 1, 'vod': 1, 'br': 1, 'eua': 1, 'usa': 1, 'uk': 1, 'cnn': 1, 'espn': 1, 'sbt': 1, 'bbc': 1, 'rj': 1, 'sp': 1, 'mtv': 1, 'tnt': 1, 'amc': 1, 'axn': 1, 'fx': 1, 'ii': 1, 'iii': 1, 'iv': 1 };
   var LIGACOES = { 'de': 1, 'da': 1, 'do': 1, 'das': 1, 'dos': 1, 'e': 1, 'em': 1, 'a': 1, 'o': 1, 'as': 1, 'os': 1, 'para': 1, 'com': 1, 'por': 1, 'no': 1, 'na': 1, 'nos': 1, 'nas': 1, 'ou': 1 };

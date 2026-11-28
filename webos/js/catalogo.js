@@ -309,18 +309,6 @@
     nome.className = 'celula-nome';
     nome.textContent = VLTV.titulo.limpar(nomeItem);
 
-    // Logo do título no lugar do nome (igual à Netflix). Enquanto a logo não chega o nome fica ESCONDIDO (não apagado),
-    // para não aparecer texto que depois vira imagem (piscada). Sem logo no TMDB: o nome aparece suavemente.
-    // A logo guardada na TV (localStorage, a mesma da tela de detalhes) abre sem rede.
-    if (logosAtivas_() && nomeItem) {
-      if (VLTV.tmdb.guardada(tipo, idItem) !== '') {   // '' = já se sabe que este título não tem logo
-        li.classList.add('logo-espera');
-        li._logoPend = true;
-        li._logoId = idItem;
-        li._logoNome = nomeItem;
-      }
-    }
-
     li.appendChild(capa);
     li.appendChild(nome);
     var selo = criarSelo(tipo, item);
@@ -333,77 +321,6 @@
       li.appendChild(rank);
     }
     return li;
-  }
-
-  // ── Logo do título no lugar do nome ───────────────────────────────
-  // Só as linhas perto da seleção pedem logo (TMDB), no máximo LOGOS_SIMULTANEAS ao mesmo tempo: a TV não engasga.
-  // Cada logo é guardada na TV pelo VLTV.tmdb (mesma da tela de detalhes): baixou uma vez, fica. As imagens vêm
-  // de TMDB_IMAGENS_URL (o proxy da VPS), então o arquivo da logo também é compartilhado entre os clientes.
-  var LOGOS_SIMULTANEAS = 2;
-  var logosEmCurso = 0;
-  var filaLogos = [];
-  var timerLogos = null;
-
-  function logosAtivas_() {
-    return !!(VLTV.tmdb && VLTV.tmdb.ativo && VLTV.tmdb.ativo() && VLTV.tmdb.logo && VLTV.tmdb.guardada) &&
-      VLTV.config.LOGOS_NAS_CAPAS !== false;
-  }
-
-  function revelarNome(cel) { cel.classList.remove('logo-espera'); }
-
-  // Só troca o nome pela logo depois de a imagem estar pronta (pré-carrega): nada de imagem pela metade.
-  function mostrarLogo(cel, url) {
-    var pre = new Image();
-    pre.onload = function () {
-      if (pre.naturalWidth < 10) { revelarNome(cel); return; }
-      var caixa = document.createElement('div');
-      caixa.className = 'celula-logo';
-      var img = document.createElement('img');
-      img.alt = '';
-      img.src = url;
-      caixa.appendChild(img);
-      var nomeEl = cel.querySelector('.celula-nome');
-      if (nomeEl && nomeEl.parentNode === cel) { cel.insertBefore(caixa, nomeEl.nextSibling); } else { cel.appendChild(caixa); }
-      cel.classList.add('com-logo');
-      cel.classList.remove('logo-espera');
-      setTimeout(function () { caixa.classList.add('ok'); }, 20);
-    };
-    pre.onerror = function () { revelarNome(cel); };
-    pre.src = url;
-  }
-
-  function bombearLogos() {
-    while (logosEmCurso < LOGOS_SIMULTANEAS && filaLogos.length > 0) {
-      var p = filaLogos.shift();
-      if (p.lote !== itens) { continue; }              // a lista mudou: essa célula nem existe mais
-      logosEmCurso++;
-      (function (pedido) {
-        VLTV.tmdb.logo(pedido.tipo, pedido.id, pedido.nome).then(function (url) {
-          if (url) { mostrarLogo(pedido.cel, url); } else { revelarNome(pedido.cel); }
-        }).then(function () { logosEmCurso--; bombearLogos(); }, function () { revelarNome(pedido.cel); logosEmCurso--; bombearLogos(); });
-      })(p);
-    }
-  }
-
-  function logosVisiveis() {
-    if (!logosAtivas_()) { return; }
-    clearTimeout(timerLogos);
-    timerLogos = setTimeout(function () {
-      var lote = itens;
-      var linha = linhaAtual();
-      var de = Math.max(0, (linha - 1) * COLUNAS);
-      var ate = Math.min(lote.length, (linha + 4) * COLUNAS);
-      for (var i = de; i < ate; i++) {
-        var cel = celulas[i];
-        if (!cel || !cel._logoPend) { continue; }
-        cel._logoPend = false;
-        var g = VLTV.tmdb.guardada(tipo, cel._logoId);
-        if (g) { mostrarLogo(cel, g); }                 // já guardada na TV: sem rede nenhuma
-        else if (g === '') { revelarNome(cel); }
-        else { filaLogos.push({ cel: cel, tipo: tipo, id: cel._logoId, nome: cel._logoNome, lote: lote }); }
-      }
-      bombearLogos();
-    }, 60);
   }
 
   // Selo na capa (Nova temporada / Novo episódio / Recomendado para você). null se o título não tem.
@@ -466,7 +383,6 @@
     }
     bombearCapasDepois();
     traduzirVisiveis();
-    logosVisiveis();
   }
 
   // Idioma inglês: troca o nome dos títulos que aparecem na tela pelo nome em inglês do TMDB (quando existe).
@@ -511,7 +427,6 @@
     celulas = [];
     celulaSel = null;
     filaCapas = [];
-    filaLogos = [];
     esvaziar(grade);
     if (lista.length === 0) {
       mensagem(grade, msgVazio);
@@ -881,7 +796,6 @@
   // Roda do controle: arrasta a lista/grade para cima ou para baixo e o destaque acompanha o cursor.
   function completarGrade() {
     while (renderizados < itens.length && grade.scrollTop + grade.clientHeight > grade.scrollHeight - 900) { renderMais(); }
-    logosVisiveis();
   }
 
   VLTV.aoRodar(listaCats, function (sentido, e, forca) {

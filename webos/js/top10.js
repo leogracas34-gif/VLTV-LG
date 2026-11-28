@@ -67,6 +67,8 @@
     return e;
   }
 
+  function chaveNome(n) { return String(n || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
   function ordenarPorRank(lista) {
     return arr(lista).slice().sort(function (a, b) { return (a.rank || 99) - (b.rank || 99); }).slice(0, POR_FONTE);
   }
@@ -90,7 +92,7 @@
     var n = Math.max(primeiro.length, segundo.length);
     for (var i = 0; i < n; i++) {
       [primeiro[i], segundo[i]].forEach(function (it) {
-        if (it && it.name) { saida.push({ nomes: [it.name] }); }
+        if (it && it.name) { saida.push({ nomes: [it.name], data: it.release_date || '' }); }
       });
     }
     return saida;
@@ -105,34 +107,71 @@
     return isNaN(d.getTime()) || d.getTime() >= limite.getTime();
   }
 
-  function candidatosDoTmdb(tipo) {
+  var PAGINAS = {
+    filmes: ['trending/movie/week?page=1', 'trending/movie/week?page=2', 'trending/movie/week?page=3',
+      'movie/now_playing?page=1&region=BR', 'movie/now_playing?page=2&region=BR', 'movie/popular?page=1&region=BR'],
+    series: ['trending/tv/week?page=1', 'trending/tv/week?page=2', 'trending/tv/week?page=3',
+      'tv/on_the_air?page=1', 'tv/popular?page=1']
+  };
+
+  function umaLista(caminho, serie) {
     var k = chaveTmdb();
-    if (!k || !VLTV.http || typeof VLTV.http.fetchComTimeout !== 'function') { return Promise.resolve([]); }
-    var serie = tipo === 'series';
-    var url = API + '/trending/' + (serie ? 'tv' : 'movie') + '/week?api_key=' + k + '&language=pt-BR&region=BR';
+    var url = API + '/' + caminho + (caminho.indexOf('?') === -1 ? '?' : '&') + 'api_key=' + k + '&language=pt-BR';
     return VLTV.http.fetchComTimeout(url, TIMEOUT_TMDB_MS).then(function (r) {
       if (!r.ok) { throw new Error('http ' + r.status); }
       return r.json();
     }).then(function (j) {
-      return arr(j && j.results).slice(0, POR_FONTE).filter(function (o) {
+      return arr(j && j.results).filter(function (o) {
         return recente(serie ? o.first_air_date : o.release_date, serie ? ANOS_SERIE : ANOS_FILME);
-      }).map(function (o) {
-        // Igual ao APK: tenta o título original e depois o título em português.
-        var nomes = serie ? [o.original_name, o.name] : [o.original_title, o.title];
-        return { nomes: nomes.filter(function (n) { return !!n; }) };
       });
     }).catch(function () { return []; });
   }
 
+  // Todas as listas em paralelo (a ordem importa: tendência primeiro, depois "em cartaz"/popular completam).
+  // Resolve com { candidatos: [{nomes, data, poster}], postersPorNome: { nomeNormalizado: url } }.
+  function candidatosDoTmdb(tipo) {
+    var vazio = { candidatos: [], posters: {} };
+    var k = chaveTmdb();
+    if (!k || !VLTV.http || typeof VLTV.http.fetchComTimeout !== 'function') { return Promise.resolve(vazio); }
+    var serie = tipo === 'series';
+    var tam = (VLTV.config && VLTV.config.TMDB_TAMANHO_CAPA) || 'w342';
+    var base = (VLTV.config && VLTV.config.TMDB_IMAGENS_URL) || 'https://image.tmdb.org';
+    return Promise.all(PAGINAS[serie ? 'series' : 'filmes'].map(function (c) { return umaLista(c, serie); })).then(function (grupos) {
+      var saida = { candidatos: [], posters: {} };
+      var vistos = {};
+      grupos.forEach(function (g) {
+        g.forEach(function (o) {
+          var nomes = (serie ? [o.original_name, o.name] : [o.original_title, o.title]).filter(function (n) { return !!n; });
+          if (nomes.length === 0 || vistos[o.id]) { return; }
+          vistos[o.id] = true;
+          var poster = o.poster_path ? base + '/t/p/' + tam + o.poster_path : '';
+          nomes.forEach(function (n) { if (poster) { saida.posters[chaveNome(n)] = { url: poster, data: serie ? o.first_air_date : o.release_date }; } });
+          saida.candidatos.push({ nomes: nomes, data: (serie ? o.first_air_date : o.release_date) || '', poster: poster });
+        });
+      });
+      return saida;
+    });
+  }
+
   // ── Achar no painel do cliente ────────────────────────────────────
-  function acharNoPainel(tipo, nomes) {
+  // Filme não entra no painel mais de 30 dias antes de lançar: se o título do TMDB lançou depois disso,
+  // o filme do painel é outro de mesmo nome (Street Fighter 1994 x 2026) e não pode aparecer com a capa do novo.
+  function ehOutroFilme(tipo, raw, data) {
+    if (tipo !== 'filmes' || !raw || !data) { return false; }
+    var add = parseInt(raw.added, 10) || 0;
+    var lanc = Date.parse(String(data).slice(0, 10) + 'T00:00:00Z');
+    if (!add || isNaN(lanc)) { return false; }
+    return lanc > add * 1000 + 30 * 24 * 3600 * 1000;
+  }
+
+  function acharNoPainel(tipo, nomes, data) {
     var i = 0;
     function proximo() {
       if (i >= nomes.length) { return Promise.resolve(null); }
       var nome = nomes[i++];
       var p;
       try { p = VLTV.indice.achar(tipo, nome); } catch (e) { return proximo(); }
-      return Promise.resolve(p).then(function (a) { return a ? a.raw : proximo(); }, function () { return proximo(); });
+      return Promise.resolve(p).then(function (a) { return (a && !ehOutroFilme(tipo, a.raw, data)) ? a.raw : proximo(); }, function () { return proximo(); });
     }
     return proximo();
   }
@@ -143,19 +182,22 @@
   function lista(tipo) {
     var total = 0;
     var viuVps = false;
+    var posters = {};
+    var candidatos = [];
     // A VPS e o TMDB são consultados AO MESMO TEMPO (antes um esperava o outro).
     var promTmdb = candidatosDoTmdb(tipo);
     return buscarHome(false)
       .then(function (home) {
         // VPS lenta/fora: só tenta de novo se o TMDB também não trouxe nada (senão já dá para montar a aba).
         if (home) { return home; }
-        return promTmdb.then(function (t) { return t.length > 0 ? null : buscarHome(true); });
+        return promTmdb.then(function (t) { return t.candidatos.length > 0 ? null : buscarHome(true); });
       })
       .then(function (home) {
         viuVps = !!home;
         return promTmdb.then(function (doTmdb) {
           // Ordem final: VPS cruzada (Mundial/Brasil) primeiro, tendência do TMDB completando no fim (como o APK).
-          var todos = candidatosDaVps(home, tipo).concat(doTmdb);
+          posters = doTmdb.posters;
+          var todos = candidatosDaVps(home, tipo).concat(doTmdb.candidatos);
           var vistos = {};
           return todos.filter(function (c) {
             var k = String(c.nomes[0] || '').toLowerCase();
@@ -165,24 +207,36 @@
           });
         });
       })
-      .then(function (candidatos) {
+      .then(function (lista) {
+        candidatos = lista;
         total = candidatos.length;
         if (total === 0) {
           throw falha('sem candidatos', viuVps
             ? 'O Top 10 de hoje ainda não foi calculado. Tente de novo mais tarde.'
             : 'Não consegui buscar o Top 10. Verifique a internet e tente de novo.');
         }
-        return Promise.all(candidatos.map(function (c) { return acharNoPainel(tipo, c.nomes); }));
+        return Promise.all(candidatos.map(function (c) { return acharNoPainel(tipo, c.nomes, c.data); }));
       })
       .then(function (raws) {
         var saida = [];
         var vistos = {};
-        raws.forEach(function (raw) {
+        raws.forEach(function (raw, i) {
           if (!raw || saida.length >= MAX || adulto(raw, tipo)) { return; }
           var id = raw.stream_id || raw.series_id;
           if (vistos[id]) { return; }
           vistos[id] = true;
-          saida.push(comPosicao(raw, saida.length + 1));
+          var o = comPosicao(raw, saida.length + 1);
+          // Capa vinda do TMDB (certa para o ano do filme e já pronta, sem esperar o servidor do painel).
+          var c = candidatos[i];
+          var pst = c.poster || '';
+          if (!pst) {
+            for (var n = 0; n < c.nomes.length && !pst; n++) {
+              var ach = posters[chaveNome(c.nomes[n])];
+              if (ach && !ehOutroFilme(tipo, raw, ach.data)) { pst = ach.url; }
+            }
+          }
+          if (pst) { o.__capaTmdb = pst; }
+          saida.push(o);
         });
         if (saida.length < MINIMO) {
           throw falha('nenhum título', 'Os títulos do Top 10 de hoje não foram achados neste painel (' + total + ' procurados).');

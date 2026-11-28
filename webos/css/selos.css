@@ -20,12 +20,23 @@
   line-height: 212px;
   letter-spacing: -8px;
   color: #101118;
-  -webkit-text-stroke: 4px #9ea2b5;
+  /* Contorno por sombras (e não -webkit-text-stroke): o stroke aparecia como um "triângulo" nos pontos onde
+     os traços do 2, 3, 5, 6 e 8 se cruzam dentro da própria fonte. A sombra só desenha por fora do número. */
+  -webkit-text-stroke: 0;
+  text-shadow: 3px 0 0 #9ea2b5, -3px 0 0 #9ea2b5, 0 3px 0 #9ea2b5, 0 -3px 0 #9ea2b5,
+    2px 2px 0 #9ea2b5, -2px 2px 0 #9ea2b5, 2px -2px 0 #9ea2b5, -2px -2px 0 #9ea2b5,
+    3px 1px 0 #9ea2b5, -3px 1px 0 #9ea2b5, 3px -1px 0 #9ea2b5, -3px -1px 0 #9ea2b5,
+    1px 3px 0 #9ea2b5, -1px 3px 0 #9ea2b5, 1px -3px 0 #9ea2b5, -1px -3px 0 #9ea2b5;
   z-index: 0;
   pointer-events: none;
 }
 .celula .rank.rank-10 { font-size: 140px; letter-spacing: -14px; left: -4px; width: 126px; }
-.painel.ativo:not(.digitando) .celula.sel .rank { -webkit-text-stroke-color: #fff; }
+.painel.ativo:not(.digitando) .celula.sel .rank {
+  text-shadow: 3px 0 0 #fff, -3px 0 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff,
+    2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff,
+    3px 1px 0 #fff, -3px 1px 0 #fff, 3px -1px 0 #fff, -3px -1px 0 #fff,
+    1px 3px 0 #fff, -1px 3px 0 #fff, 1px -3px 0 #fff, -1px -3px 0 #fff;
+}
 
 /* ── Selos nas capas ───────────────────────────────────── */
 /* Etiqueta pequena e centralizada na base da capa, com as laterais livres (como na Netflix). */
@@ -63,5 +74,5 @@
 
 /* ── Capas sem o nome embaixo (igual à Netflix): a capa do painel já traz o título escrito na imagem.
    Só vale para a grade do catálogo; as sugestões da tela de detalhes continuam com nome. */
-.grade .celula .celula-nome { display: none; }
+.grade .celula .celula-nome { display: none !important; height: 0 !important; margin: 0 !important; }
 .grade .celula { margin-bottom: 22px; }

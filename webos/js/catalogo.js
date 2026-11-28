@@ -8,8 +8,8 @@
 
   var COLUNAS = 6;   // (4 no Top 10, que tem o número grande ao lado da capa) 6 por linha, capas grandes que preenchem a largura do painel (6 x 220 = 1320 de 1338 úteis)
   var TAMANHO_LOTE = 18;           // 3 linhas: o que cabe na tela. O resto é desenhado ao navegar/rolar (marcarItem e completarGrade)
-  var CAPAS_SIMULTANEAS = 4;       // capas baixando ao mesmo tempo (mais que isso engarrafa a rede da TV)
-  var ESPERA_CAPA_MS = 8000;       // capa que não chega em 8 s libera a vaga para a próxima
+  var CAPAS_SIMULTANEAS = 8;       // capas baixando ao mesmo tempo (mais que isso engarrafa a rede da TV)
+  var ESPERA_CAPA_MS = 3500;       // capa que não chega em 3,5 s libera a vaga para a próxima
   var ESPERA_AQUECER_MS = 700;     // parado numa categoria por esse tempo: já prepara ela e as vizinhas
   var ESQUELETOS = 16;
 
@@ -289,6 +289,9 @@
     var idItem = item.stream_id || item.series_id || nomeItem;
     var letra = nomeItem.charAt(0).toUpperCase();
 
+    // Top 10: a capa certa já veio do TMDB (pequena e rápida). A do painel pode ser de outro filme de mesmo nome.
+    if (item.__capaTmdb) { url = item.__capaTmdb; }
+
     if (url) {
       var img = document.createElement('img');
       img.alt = '';
@@ -499,7 +502,7 @@
     itens = [];
     var espera = setTimeout(function () { if (id === idReq) { mostrarEsqueleto(); } }, 120);
     var meuTipo = tipo;
-    VLTV.sync.obter(meuTipo + '|top10v3', function () { return VLTV.top10.lista(meuTipo); })
+    VLTV.sync.obter(meuTipo + '|top10v4', function () { return VLTV.top10.lista(meuTipo); })
       .then(function (r) {
         clearTimeout(espera);
         if (id !== idReq || abertura !== idAbertura) { return; }
@@ -968,7 +971,7 @@
         // Top 10 também fica pronto antes de o usuário abrir a aba (abre na hora, como as outras).
         if (VLTV.top10 && VLTV.top10.permitido()) {
           tipos.forEach(function (t) {
-            pedidos.unshift({ chave: t + '|top10v3', buscar: function () { return VLTV.top10.lista(t); }, quieto: true });
+            pedidos.unshift({ chave: t + '|top10v4', buscar: function () { return VLTV.top10.lista(t); }, quieto: true });
           });
         }
         if (pedidos.length > 0) { VLTV.sync.aquecer(pedidos); }

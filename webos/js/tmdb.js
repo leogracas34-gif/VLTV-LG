@@ -181,7 +181,7 @@
   // Inglês: título e sinopse em inglês (o painel manda em português).
   // Português: só serve de reserva para a sinopse quando o painel não mandou nenhuma.
   // O que o TMDB devolve fica guardado na TV: sinopse encontrada nunca é pesquisada de novo.
-  var PREFIXO_TXT = 'vltv_txt4_';
+  var PREFIXO_TXT = 'vltv_txt5_';
   var PREFIXO_TEMP = 'vltv_temp4_';
   var VALIDADE_TXT_MS = 30 * 24 * 3600 * 1000;
   var filaTxt = [];
@@ -473,7 +473,7 @@
   // texto no idioma do app na hora de mostrar. A lista de semelhantes vem em português (nome do painel)
   // e com o nome original, para a TV achar o mesmo título no catálogo da conta.
   // Fica guardada na TV por 14 dias.
-  var PREFIXO_FICHA = 'vltv_ficha2_';
+  var PREFIXO_FICHA = 'vltv_ficha3_';
   var VALIDADE_FICHA_MS = 14 * 24 * 3600 * 1000;
   var MAX_RECS = 40;
   var MAX_ELENCO = 20;
@@ -621,11 +621,26 @@
         var t = textosGuardados(tipo, id);
         achar = (t && t.tid) ? Promise.resolve(String(t.tid)) : procurarMelhor(tipoTmdb, buscaDe(tipo, id, nome)).then(function (a) { return a ? String(a.id) : ''; });
       }
-      achar.then(function (idTmdb) {
-        if (!idTmdb) { return null; }
+      function pedir(idTmdb) {
         var url = API + '/' + tipoTmdb + '/' + idTmdb + '?api_key=' + chaveApi() + '&language=pt-BR' +
           '&append_to_response=credits,recommendations,similar,' + (tipoTmdb === 'tv' ? 'content_ratings' : 'release_dates');
-        return pegarJson(url).then(function (j) { return j && j.id ? montarFicha(tipoTmdb, j) : null; });
+        return pegarJson(url);
+      }
+      // O ID que o painel manda (ou o guardado) pode ser de outro filme de mesmo nome (Street Fighter 1994 x 2026).
+      // Filme que lançou mais de 30 dias DEPOIS de entrar no painel não é o do painel: ignora esse ID e procura pelo nome.
+      function ehOutro(j) {
+        var h = dicas[tipo + '_' + id];
+        var lanc = j ? lancamentoMs(j) : 0;
+        return tipoTmdb === 'movie' && !!h && lanc > 0 && h * 1000 + FOLGA_LANCAMENTO_MS < lanc;
+      }
+      achar.then(function (idTmdb) {
+        if (!idTmdb) { return null; }
+        return pedir(idTmdb).then(function (j) {
+          if (!(j && j.id && ehOutro(j))) { return j; }
+          return procurarMelhor(tipoTmdb, buscaDe(tipo, id, nome)).then(function (a) {
+            return (a && String(a.id) !== String(idTmdb)) ? pedir(a.id) : null;
+          });
+        }).then(function (j) { return j && j.id ? montarFicha(tipoTmdb, j) : null; });
       }).then(function (f) { gravarFicha(chave, f); return f; })
         .catch(function () { return undefined; })       // falha de rede: não grava, tenta de novo outra hora
         .then(function (f) { delete emAndamentoFicha[chave]; resolve(f || null); });
@@ -662,7 +677,7 @@
   // A pesquisa já devolve o pôster, então é uma só consulta por título. O resultado fica guardado na TV:
   //  - achou: a próxima vez a capa abre direto pelo TMDB, sem esperar o servidor falhar;
   //  - não achou: não pesquisa de novo por 7 dias.
-  var PREFIXO_CAPA = 'vltv_capa2_';
+  var PREFIXO_CAPA = 'vltv_capa3_';
   var filaCapa = [];
   var ativasCapa = 0;
   var emAndamentoCapa = {};
@@ -685,7 +700,7 @@
   }
 
   function bombearCapa() {
-    while (ativasCapa < 3 && filaCapa.length > 0) { filaCapa.shift()(); }
+    while (ativasCapa < 6 && filaCapa.length > 0) { filaCapa.shift()(); }
   }
 
   // tipo: 'filmes' ou 'series'. id: id do título no painel (ou o nome, se a lista não tem id). nome: nome do painel.

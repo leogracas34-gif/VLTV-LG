@@ -965,7 +965,30 @@
     return !!ids && (ids.indexOf(16) >= 0 || ids.indexOf(10762) >= 0);
   }
 
+  // O painel às vezes cadastra o filme antigo com os dados (ID do TMDB, sinopse, ano, elenco, duração) de outro
+  // filme de mesmo nome (Street Fighter 1994 x 2026). Sinal: o filme "lançou" mais de 30 dias DEPOIS de entrar no painel.
+  // Nesse caso tudo o que o painel mandou da ficha é descartado e o TMDB é consultado pelo nome + data de entrada.
+  var dadosDoPainelSuspeitos = false;
+  function dadosDeOutroFilme() {
+    if (!item || item.tipo !== 'filmes') { return false; }
+    var raw = item.raw || {};
+    var add = parseInt(raw.added || info.added, 10) || 0;
+    var d = String(info.releasedate || info.releaseDate || info.release_date || item.lancamento || '').slice(0, 10);
+    var lanc = Date.parse(d + 'T00:00:00Z');
+    if (!add || isNaN(lanc)) { return false; }
+    return lanc > add * 1000 + 30 * 24 * 3600 * 1000;
+  }
+
+  function descartarDadosSuspeitos() {
+    dadosDoPainelSuspeitos = dadosDeOutroFilme();
+    if (!dadosDoPainelSuspeitos) { return; }
+    ['plot', 'description', 'releasedate', 'releaseDate', 'release_date', 'cast', 'actors', 'director', 'genre',
+      'duration', 'duration_secs', 'tmdb_id', 'tmdb', 'tmdbid', 'backdrop_path', 'youtube_trailer'].forEach(function (c) { delete info[c]; });
+    item.sinopse = ''; item.lancamento = ''; item.elenco = ''; item.direcao = ''; item.genero = '';
+  }
+
   function tmdbIdDoPainel() {
+    if (dadosDoPainelSuspeitos) { return ''; }
     var raw = item && item.raw ? item.raw : {};
     var fontes = [info.tmdb_id, info.tmdb, info.tmdbid, raw.tmdb_id, raw.tmdb];
     for (var i = 0; i < fontes.length; i++) {
@@ -1795,6 +1818,7 @@
 
   function montarFilme(dados) {
     info = dados || {};
+    descartarDadosSuspeitos();
     conferirIdPainel();
     atualizarSugestoes();
     atualizarCreditosTela();
@@ -1837,6 +1861,7 @@
     tituloEn = '';
     basePlano = '';
     info = {};
+    dadosDoPainelSuspeitos = false;
     temporadas = [];
     plano = [];
     alvo = null;

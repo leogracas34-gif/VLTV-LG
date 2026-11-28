@@ -7,8 +7,8 @@
   var API = 'https://api.themoviedb.org/3';
   var TIMEOUT_MS = 6000;
   var VALIDADE_SEM_LOGO_MS = 7 * 24 * 3600 * 1000;   // título sem logo: tenta de novo em 7 dias
-  var PREFIXO = 'vltv_logo3_';   // 3: descarta logos antigas, que podiam ser de outro título (o banner usava o id da VPS)
-  var PREFIXO_FUNDO = 'vltv_fundo3_';
+  var PREFIXO = 'vltv_logo4_';   // 4: descarta logos/textos/capas antigos, que podiam ser de outro filme de mesmo nome (Street Fighter 1994 x 2026)
+  var PREFIXO_FUNDO = 'vltv_fundo4_';
 
   var emAndamento = {};   // evita pesquisar o mesmo título duas vezes ao mesmo tempo
 
@@ -62,6 +62,33 @@
     return t.replace(/[^a-z0-9]/g, '');
   }
 
+  // ── Filme de mesmo nome (Street Fighter 1994 x 2026) ───────────────
+  // O painel quase nunca põe o ano no nome. Sem ano, o TMDB devolvia o mais popular (o lançamento novo) e a tela
+  // mostrava logo, sinopse, elenco e ano do filme errado. Pista que o painel dá: a data em que o título ENTROU
+  // no painel ("added"). Um filme não entra no painel antes de ser lançado: candidato lançado mais de 30 dias
+  // depois dessa data é outro filme e perde pontos. Só filmes (em série o campo é "última atualização").
+  var FOLGA_LANCAMENTO_MS = 30 * 24 * 3600 * 1000;
+  var dicas = {};   // 'tipo_id' -> segundos (unix) em que o filme entrou no painel
+
+  function dica(tipo, id, raw) {
+    if (tipo !== 'filmes' || !raw) { return; }
+    var a = parseInt(raw.added, 10);
+    if (a > 0) { dicas[tipo + '_' + id] = a; }
+  }
+
+  function buscaDe(tipo, id, nome) {
+    var b = VLTV.titulo.paraBusca(nome);
+    var a = dicas[tipo + '_' + id];
+    if (a) { b.adicionado = a; }
+    return b;
+  }
+
+  function lancamentoMs(r) {
+    var d = String(r.release_date || r.first_air_date || '').slice(0, 10);
+    var t = Date.parse(d + 'T00:00:00Z');
+    return isNaN(t) ? 0 : t;
+  }
+
   function anoDe(r) {
     var d = String(r.release_date || r.first_air_date || '');
     return parseInt(d.slice(0, 4), 10) || 0;
@@ -84,6 +111,10 @@
         var dif = Math.abs(a - parseInt(busca.ano, 10));
         if (dif === 0) { s += 60; } else if (dif === 1) { s += 30; } else { s -= 40; }
       }
+    }
+    if (busca.adicionado && !busca.ano) {
+      var lanc = lancamentoMs(r);
+      if (lanc && busca.adicionado * 1000 + FOLGA_LANCAMENTO_MS < lanc) { s -= 80; }   // lançado depois de entrar no painel: é outro filme
     }
     return s;
   }
@@ -150,8 +181,8 @@
   // Inglês: título e sinopse em inglês (o painel manda em português).
   // Português: só serve de reserva para a sinopse quando o painel não mandou nenhuma.
   // O que o TMDB devolve fica guardado na TV: sinopse encontrada nunca é pesquisada de novo.
-  var PREFIXO_TXT = 'vltv_txt3_';
-  var PREFIXO_TEMP = 'vltv_temp3_';
+  var PREFIXO_TXT = 'vltv_txt4_';
+  var PREFIXO_TEMP = 'vltv_temp4_';
   var VALIDADE_TXT_MS = 30 * 24 * 3600 * 1000;
   var filaTxt = [];
   var ativasTxt = 0;
@@ -197,7 +228,7 @@
       filaTxt.push(function () {
         ativasTxt++;
         var tipoTmdb = tipo === 'series' ? 'tv' : 'movie';
-        var busca = VLTV.titulo.paraBusca(nome);
+        var busca = buscaDe(tipo, id, nome);
         // Nome igual mas ano diferente no painel (ex.: "Tangled 2022"): na 2ª tentativa aceita, para não ficar sem sinopse.
         procurarMelhor(tipoTmdb, busca).then(function (achado) {
           return achado || procurarMelhor(tipoTmdb, busca, 55);
@@ -277,7 +308,7 @@
     var k = tipo + '_' + id;
     if (emAndamento[k]) { return emAndamento[k]; }
 
-    var busca = VLTV.titulo.paraBusca(nome);
+    var busca = buscaDe(tipo, id, nome);
     var p = buscarLogo(tipo === 'series' ? 'tv' : 'movie', busca)
       .then(function (url) { gravar(k, url); return url; })
       .catch(function () { return null; })      // falha de rede: não grava, tenta de novo na próxima vez
@@ -313,7 +344,7 @@
     if (guard !== null) { return Promise.resolve(guard || null); }
     if (!ativo()) { return Promise.resolve(null); }
 
-    var busca = VLTV.titulo.paraBusca(nome);
+    var busca = buscaDe(tipo, id, nome);
     return procurarMelhor(tipo === 'series' ? 'tv' : 'movie', busca).then(function (achado) {
       var u = achado && achado.backdrop_path ? enderecoFundo(achado.backdrop_path) : null;
       gravarFundo(tipo + '_' + id, u);
@@ -324,7 +355,7 @@
   function fundoPronto(tipo, id) { return fundoGuardado(tipo, id); }
 
   // ── Vários fundos do mesmo título (fundo que troca devagar, como na Netflix) ───
-  var PREFIXO_FUNDOS = 'vltv_fundos1_';
+  var PREFIXO_FUNDOS = 'vltv_fundos2_';
   var MAX_FUNDOS = 6;
   var emAndamentoFundos = {};
 
@@ -347,7 +378,7 @@
     if (emAndamentoFundos[k]) { return emAndamentoFundos[k]; }
 
     var tipoTmdb = tipo === 'series' ? 'tv' : 'movie';
-    var p = procurarMelhor(tipoTmdb, VLTV.titulo.paraBusca(nome)).then(function (achado) {
+    var p = procurarMelhor(tipoTmdb, buscaDe(tipo, id, nome)).then(function (achado) {
       if (!achado) { return []; }
       var url = API + '/' + tipoTmdb + '/' + achado.id + '/images?api_key=' + chave() + '&include_image_language=null';
       return pegarJson(url).then(function (j) {
@@ -442,7 +473,7 @@
   // texto no idioma do app na hora de mostrar. A lista de semelhantes vem em português (nome do painel)
   // e com o nome original, para a TV achar o mesmo título no catálogo da conta.
   // Fica guardada na TV por 14 dias.
-  var PREFIXO_FICHA = 'vltv_ficha1_';
+  var PREFIXO_FICHA = 'vltv_ficha2_';
   var VALIDADE_FICHA_MS = 14 * 24 * 3600 * 1000;
   var MAX_RECS = 40;
   var MAX_ELENCO = 20;
@@ -588,7 +619,7 @@
         achar = Promise.resolve(tid);
       } else {
         var t = textosGuardados(tipo, id);
-        achar = (t && t.tid) ? Promise.resolve(String(t.tid)) : procurarMelhor(tipoTmdb, VLTV.titulo.paraBusca(nome)).then(function (a) { return a ? String(a.id) : ''; });
+        achar = (t && t.tid) ? Promise.resolve(String(t.tid)) : procurarMelhor(tipoTmdb, buscaDe(tipo, id, nome)).then(function (a) { return a ? String(a.id) : ''; });
       }
       achar.then(function (idTmdb) {
         if (!idTmdb) { return null; }
@@ -631,7 +662,7 @@
   // A pesquisa já devolve o pôster, então é uma só consulta por título. O resultado fica guardado na TV:
   //  - achou: a próxima vez a capa abre direto pelo TMDB, sem esperar o servidor falhar;
   //  - não achou: não pesquisa de novo por 7 dias.
-  var PREFIXO_CAPA = 'vltv_capa1_';
+  var PREFIXO_CAPA = 'vltv_capa2_';
   var filaCapa = [];
   var ativasCapa = 0;
   var emAndamentoCapa = {};
@@ -671,7 +702,7 @@
         if (aindaVale && !aindaVale()) { delete emAndamentoCapa[k]; resolve(null); bombearCapa(); return; }
         ativasCapa++;
         var tamanho = cfg().TMDB_TAMANHO_CAPA || 'w342';
-        procurarMelhor(tipo === 'series' ? 'tv' : 'movie', VLTV.titulo.paraBusca(nome)).then(function (achado) {
+        procurarMelhor(tipo === 'series' ? 'tv' : 'movie', buscaDe(tipo, id, nome)).then(function (achado) {
           var url = achado && achado.poster_path ? enderecoImagem(achado.poster_path, tamanho) : '';
           gravarCapa(tipo, id, url);
           return url || null;
@@ -686,6 +717,6 @@
 
   function chaveApi() { return chave(); }
 
-  VLTV.tmdb = { capa: capa, capaGuardada: capaGuardada, imagensPorId: imagensPorId, ficha: ficha, idadePorTid: idadePorTid, idadeDeTexto: idadeDeTexto, nomeGenero: nomeGenero, ativo: ativo, textos: textos, textosGuardados: textosGuardados, temporada: temporada, epg: epg, logo: logo, guardada: guardada, fundo: fundo, fundos: fundos, fundoGuardado: fundoPronto };
+  VLTV.tmdb = { dica: dica, capa: capa, capaGuardada: capaGuardada, imagensPorId: imagensPorId, ficha: ficha, idadePorTid: idadePorTid, idadeDeTexto: idadeDeTexto, nomeGenero: nomeGenero, ativo: ativo, textos: textos, textosGuardados: textosGuardados, temporada: temporada, epg: epg, logo: logo, guardada: guardada, fundo: fundo, fundos: fundos, fundoGuardado: fundoPronto };
 
 })();

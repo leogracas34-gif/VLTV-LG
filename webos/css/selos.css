@@ -60,3 +60,26 @@
 }
 .celula .selo-novo, .celula .selo-breve { background: #e50914; }
 .celula .selo-rec { background: #4358f0; }
+
+/* ── Logo do título no lugar do nome (catalogo.js) ─────────────────────────────────────
+   Mesma altura do nome (68px): trocar nome por logo não mexe no layout. O nome fica escondido (continua ocupando
+   o lugar) enquanto a logo não chega; a logo aparece suavemente, e o nome só reaparece se o título não tem logo. */
+.grade .celula-nome { -webkit-transition: opacity 0.25s ease; transition: opacity 0.25s ease; }
+.grade .celula.logo-espera .celula-nome { opacity: 0; }
+.grade .celula.com-logo .celula-nome { display: none; }
+.celula-logo {
+  height: 68px;
+  padding: 8px 2px 0;
+  box-sizing: border-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  opacity: 0;
+  -webkit-transition: opacity 0.3s ease;
+  transition: opacity 0.3s ease;
+}
+.celula-logo.ok { opacity: 1; }
+.celula-logo img { max-width: 100%; max-height: 52px; object-fit: contain; object-position: left center; }
+/* Top 10: a logo fica embaixo da capa, igual ao nome (a capa tem 110px de faixa do número à esquerda) */
+.grade.grade-top10 .celula .celula-logo { margin-left: 110px; }

@@ -1,0 +1,117 @@
+/* VLTV Play | Fontes do aplicativo (Configurações > Fonte).
+   As 5 fontes ficam embutidas no app (pasta fonts/, licença OFL), iguais em LG e Samsung. Só a fonte escolhida é carregada.
+   A fonte vale pela variável --fonte, usada em todo o app. A padrão é a Manrope (js/fonte.js).
+   Para trocar a fonte padrão: mude FONTE_INICIAL em js/fonte.js e o primeiro bloco :root abaixo. */
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/manrope-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/manrope-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/manrope-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/dm-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/dm-sans-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/dm-sans-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/figtree-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/figtree-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/figtree-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Albert Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/albert-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Albert Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/albert-sans-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Albert Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/albert-sans-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/inter-latin-800-normal.woff2") format("woff2");
+}
+
+:root { --fonte: "Manrope", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="manrope"] { --fonte: "Manrope", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="dm-sans"] { --fonte: "DM Sans", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="figtree"] { --fonte: "Figtree", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="albert-sans"] { --fonte: "Albert Sans", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-fonte="inter"] { --fonte: "Inter", "LG Smart UI", "Helvetica Neue", Arial, sans-serif; }

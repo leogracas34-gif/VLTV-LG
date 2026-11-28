@@ -204,6 +204,7 @@
   }
 
   function preparaResto(s, id, r) {
+    VLTV.tmdb.dica(s.tipo, id, s.raw);
     var logo = (r && r.logo ? Promise.resolve(r.logo) : VLTV.tmdb.logo(s.tipo, id, s.raw.name)).then(carregarImagem).then(function (u) { s.logo = u; });
     // Fundo do TMDB; se não achar (ou não carregar), usa a imagem própria do painel.
     var fundo = (r && r.fundo ? Promise.resolve(r.fundo) : VLTV.tmdb.fundo(s.tipo, id, s.raw.name)).then(carregarImagem).then(function (u) {

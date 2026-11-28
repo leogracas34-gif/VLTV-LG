@@ -1,22 +1,4 @@
-/* VLTV Play | Proteção de tela (capas que passam sozinhas quando a TV fica parada, estilo Netflix) e fontes de títulos. */
-
-/* Fonte dos títulos e do nome "VLTV Play" (letras altas e fechadas). Embutida no app; licença OFL em fonts/ */
-@font-face {
-  font-family: "Bebas Neue";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/bebas-neue-latin-400-normal.woff2") format("woff2");
-}
-
-/* Letras do "VLTV PLAY" da proteção de tela: grossas e firmes, no estilo do nome da Netflix */
-@font-face {
-  font-family: "Oswald";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/oswald-latin-700-normal.woff2") format("woff2");
-}
+/* VLTV Play | Proteção de tela (capas que passam sozinhas quando a TV fica parada, estilo Netflix). Fonte: Inter (definida em style.css). */
 
 #protetor {
   position: absolute;
@@ -29,7 +11,7 @@
   background: #000;      /* fundo sólido: cobre até o vídeo que a Samsung desenha atrás da página */
   opacity: 0;
   transition: opacity 0.4s ease;          /* saindo: rápido, o controle responde na hora */
-  font-family: "Plus Jakarta Sans", "LG Smart UI", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--fonte);
 }
 #protetor.escondido { display: none; }
 #protetor.visivel { opacity: 1; transition: opacity 2.4s ease-in-out; }   /* entrando: o app escurece devagar */
@@ -81,11 +63,11 @@
 .pt-slide.ativo .pt-info { opacity: 1; }
 
 .pt-marca-peq {
-  font-family: "Oswald", "Bebas Neue", Arial, sans-serif;
-  font-weight: 700;
-  font-size: 38px;
+  font-family: var(--fonte);
+  font-weight: 800;
+  font-size: 30px;
   line-height: 1;
-  letter-spacing: 2px;
+  letter-spacing: 3px;
   color: var(--texto, #f5f5f7);
   margin-bottom: 19px;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
@@ -106,10 +88,11 @@
   filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.7));
 }
 .pt-titulo-txt {
-  font-family: "Bebas Neue", "Plus Jakarta Sans", Arial, sans-serif;
-  font-size: 128px;
-  line-height: 0.95;
-  letter-spacing: 2px;
+  font-family: var(--fonte);
+  font-weight: 800;
+  font-size: 84px;
+  line-height: 1.05;
+  letter-spacing: -1px;
   text-transform: uppercase;
   color: #fff;
   max-width: 800px;
@@ -135,11 +118,11 @@
   position: absolute;
   right: 90px;
   bottom: 64px;
-  font-family: "Oswald", "Bebas Neue", Arial, sans-serif;
-  font-weight: 700;
-  font-size: 62px;
+  font-family: var(--fonte);
+  font-weight: 800;
+  font-size: 46px;
   line-height: 1;
-  letter-spacing: 3px;
+  letter-spacing: 4px;
   color: var(--texto, #f5f5f7);
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
 }

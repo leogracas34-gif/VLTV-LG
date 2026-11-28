@@ -16,6 +16,7 @@
     { id: 'perfil', nome: 'Perfil' },
     { id: 'idioma', nome: 'Idioma' },
     { id: 'tema', nome: 'Tema do aplicativo' },
+    { id: 'fonte', nome: 'Fonte' },
     { id: 'sono', nome: 'Temporizador para dormir' },
     { id: 'parental', nome: 'Controle parental' },
     { id: 'cache', nome: 'Limpar cache' },
@@ -167,6 +168,8 @@
       desenharIdioma();
     } else if (item.id === 'tema') {
       desenharTema();
+    } else if (item.id === 'fonte') {
+      desenharFonte();
     } else if (item.id === 'sono') {
       desenharSono();
     } else if (item.id === 'parental') {
@@ -255,6 +258,48 @@
     texto('Escolha o fundo e as cores do aplicativo. A mudança vale na hora.');
   }
 
+  // ── Fonte do aplicativo ──
+  // Cada opção mostra um "Aa" na própria fonte. OK aplica na hora (o aplicativo inteiro muda sem reiniciar) e fica guardado na TV.
+  // Embaixo aparece um exemplo de texto na fonte da linha selecionada.
+  function desenharFonte() {
+    var F = VLTV.fonte;
+    var atual = F.codigo();
+    dirItens = F.lista().map(function (f) {
+      return { codigo: f.codigo, nome: f.nome, acao: function () { F.definir(f.codigo); } };
+    });
+    if (foco !== 'dir') {
+      dirIdx = 0;
+      dirItens.forEach(function (it, i) { if (it.codigo === atual) { dirIdx = i; } });
+    }
+    esvaziar(conteudo);
+    dirItens.forEach(function (it, i) {
+      var l = document.createElement('div');
+      l.className = 'cfg-linha' + (foco === 'dir' && i === dirIdx ? ' sel' : '');
+      l.style.alignItems = 'center';
+      var a = document.createElement('span');
+      a.className = 'cfg-rotulo';
+      a.style.display = 'flex';
+      a.style.alignItems = 'center';
+      a.setAttribute('data-i18n-nao', '1');       // o nome da fonte não se traduz
+      a.appendChild(F.amostra(it.codigo));
+      a.appendChild(document.createTextNode(it.nome));
+      var b = document.createElement('span');
+      b.className = 'cfg-valor ok';
+      b.setAttribute('data-i18n-nao', '1');
+      b.textContent = it.codigo === atual ? '\u2713' : '';
+      l.appendChild(a);
+      l.appendChild(b);
+      conteudo.appendChild(l);
+    });
+    var ex = document.createElement('div');
+    ex.setAttribute('data-i18n-nao', '1');
+    ex.textContent = 'VLTV Play \u2022 Filmes, S\u00e9ries e TV ao vivo 0123456789';
+    ex.style.cssText = 'margin-top:18px;padding:18px 24px;font-size:36px;font-weight:700;line-height:1.3;color:#fff;' +
+      'border-radius:12px;background:rgba(255,255,255,0.07);font-family:' + F.pilha(dirItens[dirIdx] ? dirItens[dirIdx].codigo : atual) + ';';
+    conteudo.appendChild(ex);
+    texto('Escolha a letra do aplicativo. A mudança vale na hora, em todas as telas.');
+  }
+
   // ── Temporizador para dormir ──
   // Escolher o tempo liga o temporizador: no fim o aplicativo fecha (um minuto antes aparece um aviso;
   // se o cliente escolher "Continuar assistindo", o temporizador desliga).
@@ -290,6 +335,7 @@
     var id = ITENS[idx].id;
     if (id === 'idioma') { desenharIdioma(); }
     else if (id === 'tema') { desenharTema(); }
+    else if (id === 'fonte') { desenharFonte(); }
     else if (id === 'sono') { desenharSono(); }
     else if (id === 'sobre') { desenharSobre(); }
     else { desenharParental(); }
@@ -534,6 +580,7 @@
       if (id === 'parental') { abrirParental(); }
       else if (id === 'idioma') { foco = 'dir'; desenharIdioma(); }
       else if (id === 'tema') { foco = 'dir'; desenharTema(); }
+      else if (id === 'fonte') { foco = 'dir'; desenharFonte(); }
       else if (id === 'sono') { foco = 'dir'; desenharSono(); }
       else if (id === 'sobre') { foco = 'dir'; desenharSobre(); }
       else if (id === 'perfil') {
@@ -593,7 +640,7 @@
   // Linha de opção (Controle parental ou Idioma) sob o cursor. O Idioma responde ao cursor mesmo antes de abrir.
   function indiceOpcao(e) {
     if (ITENS[idx].id === 'sobre') { return -1; }
-    if (foco !== 'dir' && ITENS[idx].id !== 'idioma' && ITENS[idx].id !== 'tema' && ITENS[idx].id !== 'sono') { return -1; }
+    if (foco !== 'dir' && ITENS[idx].id !== 'idioma' && ITENS[idx].id !== 'tema' && ITENS[idx].id !== 'fonte' && ITENS[idx].id !== 'sono') { return -1; }
     var l = filhoDe(conteudo, e.target);
     if (!l || !l.classList.contains('cfg-linha')) { return -1; }
     var i = Array.prototype.indexOf.call(conteudo.children, l);

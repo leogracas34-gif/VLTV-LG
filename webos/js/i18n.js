@@ -131,6 +131,8 @@ window.VLTV = window.VLTV || {};
     'Informação geral': 'General information',
     'Idioma': 'Language',
     'Tema do aplicativo': 'App theme',
+    'Fonte': 'Font',
+    'Escolha a letra do aplicativo. A mudança vale na hora, em todas as telas.': 'Choose the app font. The change applies right away, on every screen.',
     'Padrão': 'Default',
     'Meia-noite': 'Midnight',
     'Natal': 'Christmas',
@@ -590,12 +592,33 @@ window.VLTV = window.VLTV || {};
     return en;
   }
 
+  // Nomes de categoria vêm do painel TODOS EM CAIXA ALTA ("FILMES | LANÇAMENTO"). Aqui viram escrita normal
+  // ("Filmes | Lançamento"), igual às abas do próprio app (Favoritos, Top 10 filmes). Nome que já vem
+  // misturado (maiúsculas e minúsculas) é respeitado como está.
+  var SIGLAS = { 'hd': 1, 'fhd': 1, 'uhd': 1, 'tv': 1, 'dc': 1, 'hbo': 1, 'nba': 1, 'nfl': 1, 'ufc': 1, 'wwe': 1, 'vod': 1, 'br': 1, 'eua': 1, 'usa': 1, 'uk': 1, 'cnn': 1, 'espn': 1, 'sbt': 1, 'bbc': 1, 'rj': 1, 'sp': 1, 'mtv': 1, 'tnt': 1, 'amc': 1, 'axn': 1, 'fx': 1, 'ii': 1, 'iii': 1, 'iv': 1 };
+  var LIGACOES = { 'de': 1, 'da': 1, 'do': 1, 'das': 1, 'dos': 1, 'e': 1, 'em': 1, 'a': 1, 'o': 1, 'as': 1, 'os': 1, 'para': 1, 'com': 1, 'por': 1, 'no': 1, 'na': 1, 'nos': 1, 'nas': 1, 'ou': 1 };
+
+  function escritaNormal(texto) {
+    if (typeof texto !== 'string' || texto.length === 0 || texto.length > 200) { return texto; }
+    if (texto !== texto.toUpperCase() || texto === texto.toLowerCase()) { return texto; }   // já misturado, ou sem letras
+    var primeira = true;
+    return texto.toLowerCase().replace(/[a-z0-9\u00e0-\u00ff]+/g, function (w, pos, tudo) {
+      var eprimeira = primeira;
+      primeira = false;
+      if (/[0-9]/.test(w) || SIGLAS[w]) { return w.toUpperCase(); }                       // 4K, 24H, HD, TV...
+      var vizinho = (pos > 0 ? tudo.charAt(pos - 1) : '') + (tudo.charAt(pos + w.length) || '');
+      if (w.length === 1 && vizinho.indexOf('&') !== -1) { return w.toUpperCase(); }       // A&E
+      if (!eprimeira && LIGACOES[w]) { return w; }                                          // de, da, e...
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    });
+  }
+
   var memCat = Object.create(null);
   function categoria(texto) {
-    if (!INGLES || typeof texto !== 'string' || texto.length === 0 || texto.length > 200) { return texto; }
+    if (typeof texto !== 'string' || texto.length === 0 || texto.length > 200) { return texto; }
     var guardada = memCat[texto];
     if (guardada !== undefined) { return guardada; }
-    var r = traduzirCategoria(texto);
+    var r = escritaNormal(INGLES ? traduzirCategoria(texto) : texto);
     memCat[texto] = r;
     return r;
   }

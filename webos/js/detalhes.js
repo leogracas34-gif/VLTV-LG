@@ -185,6 +185,7 @@
   // raw: item como vem do painel (filme: stream_id/stream_icon; série: series_id/cover).
   function normalizar(tipo, raw) {
     var ehSerie = tipo === 'series';
+    VLTV.tmdb.dica(tipo, ehSerie ? raw.series_id : raw.stream_id, raw);   // data em que entrou no painel: separa filmes de mesmo nome
     return {
       tipo: tipo,
       raw: raw,
@@ -1231,6 +1232,7 @@
       var li = lis[i++];
       var raw = li._raw;
       var id = idDe(raw);
+      VLTV.tmdb.dica(tipo, id, raw);
       var passoFundo = li._semFundo
         ? VLTV.tmdb.fundo(tipo, id, raw.name).then(function (u) {
             if (meuId !== idSug || !u) { return; }

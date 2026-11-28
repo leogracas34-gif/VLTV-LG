@@ -173,6 +173,7 @@
     var idBruto = s.tipo === 'series' ? s.raw.series_id : s.raw.stream_id;
     // Id da VPS não é o do painel: usa uma chave própria para não misturar logos de títulos diferentes.
     var id = (s.daVps && !s.resolvido) ? 'vps' + idBruto : idBruto;
+    VLTV.tmdb.dica(s.tipo, id, s.raw);
     var logo = VLTV.tmdb.logo(s.tipo, id, s.raw.name).then(carregarImagem).then(function (u) { s.logo = u; });
     var fundo = VLTV.tmdb.fundo(s.tipo, id, s.raw.name).then(carregarImagem).then(function (u) { s.fundo = u; });
     var txt = !VLTV.idioma.ehIngles() ? Promise.resolve(null) : VLTV.tmdb.textos(s.tipo, id, s.raw.name).then(function (r) { if (r && r.titulo) { s.nomeEn = r.titulo; } });

@@ -276,6 +276,7 @@
       var l = document.createElement('div');
       l.className = 'cfg-linha' + (foco === 'dir' && i === dirIdx ? ' sel' : '');
       l.style.alignItems = 'center';
+      l.style.padding = '8px 12px';       // linhas mais baixas: são 10 fontes e precisam caber sem rolar
       var a = document.createElement('span');
       a.className = 'cfg-rotulo';
       a.style.display = 'flex';
@@ -294,10 +295,9 @@
     var ex = document.createElement('div');
     ex.setAttribute('data-i18n-nao', '1');
     ex.textContent = 'VLTV Play \u2022 Filmes, S\u00e9ries e TV ao vivo 0123456789';
-    ex.style.cssText = 'margin-top:18px;padding:18px 24px;font-size:36px;font-weight:700;line-height:1.3;color:#fff;' +
+    ex.style.cssText = 'margin-top:14px;padding:12px 24px;font-size:32px;font-weight:700;line-height:1.3;color:#fff;white-space:nowrap;overflow:hidden;' +
       'border-radius:12px;background:rgba(255,255,255,0.07);font-family:' + F.pilha(dirItens[dirIdx] ? dirItens[dirIdx].codigo : atual) + ';';
     conteudo.appendChild(ex);
-    texto('Escolha a letra do aplicativo. A mudança vale na hora, em todas as telas.');
   }
 
   // ── Temporizador para dormir ──

@@ -132,7 +132,6 @@ window.VLTV = window.VLTV || {};
     'Idioma': 'Language',
     'Tema do aplicativo': 'App theme',
     'Fonte': 'Font',
-    'Escolha a letra do aplicativo. A mudança vale na hora, em todas as telas.': 'Choose the app font. The change applies right away, on every screen.',
     'Padrão': 'Default',
     'Meia-noite': 'Midnight',
     'Natal': 'Christmas',

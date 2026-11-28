@@ -18,7 +18,12 @@ window.VLTV = window.VLTV || {};
     { codigo: 'dm-sans',     nome: 'DM Sans',     familia: 'DM Sans' },
     { codigo: 'figtree',     nome: 'Figtree',     familia: 'Figtree' },
     { codigo: 'albert-sans', nome: 'Albert Sans', familia: 'Albert Sans' },
-    { codigo: 'inter',       nome: 'Inter',       familia: 'Inter' }
+    { codigo: 'inter',       nome: 'Inter',       familia: 'Inter' },
+    { codigo: 'montserrat',    nome: 'Montserrat',    familia: 'Montserrat' },
+    { codigo: 'outfit',        nome: 'Outfit',        familia: 'Outfit' },
+    { codigo: 'space-grotesk', nome: 'Space Grotesk', familia: 'Space Grotesk' },
+    { codigo: 'lexend',        nome: 'Lexend',        familia: 'Lexend' },
+    { codigo: 'oswald',        nome: 'Oswald',        familia: 'Oswald' }
   ];
 
   function achar(codigo) {
@@ -61,8 +66,8 @@ window.VLTV = window.VLTV || {};
     el.setAttribute('aria-hidden', 'true');
     el.setAttribute('data-i18n-nao', '1');
     el.textContent = 'Aa';
-    el.style.cssText = 'display:inline-block;flex:none;width:76px;height:54px;line-height:54px;margin-right:24px;text-align:center;' +
-      'font-size:34px;font-weight:800;color:#fff;border-radius:8px;background:rgba(255,255,255,0.10);' +
+    el.style.cssText = 'display:inline-block;flex:none;width:64px;height:44px;line-height:44px;margin-right:22px;text-align:center;' +
+      'font-size:28px;font-weight:800;color:#fff;border-radius:8px;background:rgba(255,255,255,0.10);' +
       'box-shadow:0 0 0 2px rgba(255,255,255,0.25);font-family:' + pilha(codigo) + ';';
     return el;
   }

@@ -72,9 +72,9 @@
     '#aviso-perfil .pf-seta.d{border-left:16px solid currentColor;margin-left:22px;}' +
     '#aviso-perfil .pf-msg{height:36px;margin-top:6px;font-size:26px;color:#ff8a92;}' +
     /* botão de perfil no canto de cima da Home (ao lado da engrenagem): só o avatar. A seta aparece com o foco, como na Netflix. */
-    '.topo-direita .btn-perfil{position:relative;display:inline-flex;align-items:center;justify-content:center;height:76px;margin-right:14px;padding:0 4px 0 6px;box-sizing:border-box;' +
+    '.topo-direita .btn-perfil{position:relative;display:inline-flex;align-items:center;justify-content:center;height:66px;margin-right:14px;padding:0 4px 0 6px;box-sizing:border-box;' +
     'background:transparent;border:0;color:#fff;outline:none;}' +
-    '.btn-perfil .perfil-mini{width:68px;height:68px;margin:0;border:4px solid transparent;}' +
+    '.btn-perfil .perfil-mini{width:56px;height:56px;margin:0;border:4px solid transparent;font-size:28px;}' +
     '.btn-perfil .perfil-seta{width:28px;height:28px;margin-left:6px;opacity:0;fill:currentColor;-webkit-transition:opacity .15s ease,-webkit-transform .15s ease;transition:opacity .15s ease,transform .15s ease;}' +
     '.topo-direita .btn-perfil:focus .perfil-mini,.topo-direita .btn-perfil:hover .perfil-mini{border-color:#fff;box-shadow:0 0 0 8px rgba(var(--destaque-rgb),.5);}' +
     '.topo-direita .btn-perfil:focus .perfil-seta,.topo-direita .btn-perfil:hover .perfil-seta,.topo-direita .btn-perfil.aberto .perfil-seta{opacity:1;}' +

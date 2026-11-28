@@ -79,10 +79,9 @@
   function porVps() {
     var dns = dnsAtual();
     if (!dns) { return Promise.resolve([]); }
-    var q = '?domain=' + encodeURIComponent(dns);
-    return Promise.all([pegarVps('/home' + q), pegarVps('/catalog/inicial' + q)]).then(function (r) {
-      var home = r[0];
-      var pacote = r[1];
+    return VLTV.vpsDados.obter(false).then(function (r) {
+      var home = r.home;
+      var pacote = r.pacote;
       if (!home || !pacote || !home.top10) { return []; }
 
       var filmes = {};

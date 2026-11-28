@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var COLUNAS = 6;   // 6 por linha, capas grandes que preenchem a largura do painel (6 x 220 = 1320 de 1338 úteis)
+  var COLUNAS = 6;   // (4 no Top 10, que tem o número grande ao lado da capa) 6 por linha, capas grandes que preenchem a largura do painel (6 x 220 = 1320 de 1338 úteis)
   var TAMANHO_LOTE = 18;           // 3 linhas: o que cabe na tela. O resto é desenhado ao navegar/rolar (marcarItem e completarGrade)
   var CAPAS_SIMULTANEAS = 4;       // capas baixando ao mesmo tempo (mais que isso engarrafa a rede da TV)
   var ESPERA_CAPA_MS = 8000;       // capa que não chega em 8 s libera a vaga para a próxima
@@ -51,6 +51,7 @@
   var CAT_BUSCA = { category_id: '__busca__', category_name: 'Pesquisar', especial: 'busca' };
   var CAT_FAV = { category_id: '__fav__', category_name: 'Favoritos', especial: 'fav' };
   var CAT_CONT = { category_id: '__cont__', category_name: 'Continuar assistindo', especial: 'cont' };
+  var ICONE_TOP10 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>';
   var ICONE_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M7 4.5v15l12-7.5z"/></svg>';
 
   // Pesquisar e Favoritos sempre aparecem. "Continuar assistindo" fica logo abaixo de Favoritos,
@@ -58,6 +59,10 @@
   function comEspeciais(lista) {
     var topo = [CAT_BUSCA, CAT_FAV];
     if (VLTV.dados.continuarDe(tipo).length > 0) { topo.push(CAT_CONT); }
+    // Top 10 (da VPS): logo abaixo de Favoritos e Continuar assistindo. Fora do perfil infantil e da lista M3U.
+    if (VLTV.top10 && VLTV.top10.permitido()) {
+      topo.push({ category_id: '__top10__', category_name: VLTV.top10.nomeDaAba(tipo), especial: 'top10' });
+    }
     return topo.concat(lista || []);
   }
 
@@ -126,7 +131,7 @@
         li.className = 'especial ' + c.especial;
         var icone = document.createElement('span');
         icone.className = 'icone';
-        icone.innerHTML = c.especial === 'busca' ? ICONE_LUPA : (c.especial === 'cont' ? ICONE_PLAY : ICONE_ESTRELA);
+        icone.innerHTML = c.especial === 'busca' ? ICONE_LUPA : (c.especial === 'cont' ? ICONE_PLAY : (c.especial === 'top10' ? ICONE_TOP10 : ICONE_ESTRELA));
         li.appendChild(icone);
       }
       var nome = document.createElement('span');
@@ -274,7 +279,7 @@
 
   function criarCelula(item, indice) {
     var li = document.createElement('li');
-    li.className = 'celula';
+    li.className = 'celula' + (item.__rank ? ' com-rank' : '');
 
     var capa = document.createElement('div');
     capa.className = 'capa';
@@ -306,7 +311,40 @@
 
     li.appendChild(capa);
     li.appendChild(nome);
+    var selo = criarSelo(tipo, item);
+    if (selo) { li.appendChild(selo); }
+    if (item.__rank) {
+      // Posição no Top 10: por cima da capa (fora dela, para a letra/capa do TMDB que entra depois não apagar o número).
+      var rank = document.createElement('span');
+      rank.className = 'rank' + (item.__rank >= 10 ? ' rank-10' : '');
+      rank.textContent = String(item.__rank);
+      li.appendChild(rank);
+    }
     return li;
+  }
+
+  // Selo na capa (Nova temporada / Novo episódio / Recomendado para você). null se o título não tem.
+  function criarSelo(tipoItem, item) {
+    var s = VLTV.selos ? VLTV.selos.de(tipoItem, item) : null;
+    if (!s) { return null; }
+    // Faixa invisível com a largura da capa só para centralizar; a etiqueta de verdade é a de dentro.
+    var el = document.createElement('span');
+    el.className = 'selo';
+    var txt = document.createElement('span');
+    txt.className = 'selo-txt selo-' + s.tipo;
+    txt.textContent = s.texto;
+    el.appendChild(txt);
+    return el;
+  }
+
+  // Os dados dos selos chegam por trás: quando chegam, as capas que já estão na tela ganham o selo.
+  function aplicarSelos() {
+    for (var i = 0; i < celulas.length; i++) {
+      var li = celulas[i];
+      if (!li || li.querySelector('.selo')) { continue; }
+      var selo = criarSelo(tipo, itens[i]);
+      if (selo) { li.appendChild(selo); }
+    }
   }
 
   // Desenha em lotes: categorias com milhares de títulos não travam a TV.
@@ -376,6 +414,10 @@
   function aplicarItens(lista, focar) {
     var t0 = new Date().getTime();
     lista = VLTV.parental.filtrarItens(lista, tipo);
+    // Top 10: capas com o número grande ao lado, então cabem 4 por linha (nas outras listas, 6).
+    var ehTop = lista.length > 0 && !!lista[0].__rank;
+    COLUNAS = ehTop ? 4 : 6;
+    grade.classList.toggle('grade-top10', ehTop);
     itens = lista;
     itemIdx = 0;
     renderizados = 0;
@@ -418,6 +460,7 @@
       aplicarItens(VLTV.dados.continuarDe(tipo), focar);
       return;
     }
+    if (cat.especial === 'top10') { carregarTop10(id, abertura, focar); return; }
     msgVazio = 'Nenhum título nesta categoria.';
 
     itens = [];
@@ -444,6 +487,30 @@
         if (id !== idReq || abertura !== idAbertura) { return; }
         itens = [];
         mensagem(grade, 'Não foi possível carregar. Pressione OK para tentar de novo.');
+      });
+  }
+
+  // Top 10: ranking da VPS procurado no painel do cliente. Fica guardado na TV (abre na hora da 2ª vez em diante).
+  function carregarTop10(id, abertura, focar) {
+    msgVazio = 'O Top 10 não está disponível agora. Tente de novo mais tarde.';
+    itens = [];
+    var espera = setTimeout(function () { if (id === idReq) { mostrarEsqueleto(); } }, 120);
+    var meuTipo = tipo;
+    VLTV.sync.obter(meuTipo + '|top10', function () { return VLTV.top10.lista(meuTipo); })
+      .then(function (r) {
+        clearTimeout(espera);
+        if (id !== idReq || abertura !== idAbertura) { return; }
+        aplicarItens(r.dados, focar);
+        r.atualizacao.then(function (novo) {
+          if (!novo || id !== idReq || abertura !== idAbertura || foco !== 'cat') { return; }
+          aplicarItens(novo, false);
+        });
+      })
+      .catch(function () {
+        clearTimeout(espera);
+        if (id !== idReq || abertura !== idAbertura) { return; }
+        itens = [];
+        mensagem(grade, msgVazio);
       });
   }
 
@@ -839,6 +906,10 @@
     var abertura = ++idAbertura;
     clearTimeout(timerAquecer);
     filaCapas = [];
+    if (VLTV.selos) {
+      var tipoSelos = tipo;
+      VLTV.selos.carregar(tipoSelos).then(function () { if (abertura === idAbertura && tipo === tipoSelos) { aplicarSelos(); } });
+    }
     if (VLTV.segurarFundo) { VLTV.segurarFundo(8000); }   // entrou em Filmes/Séries: o segundo plano sai da frente enquanto a tela abre
 
     tituloCats.textContent = cfg.titulo;

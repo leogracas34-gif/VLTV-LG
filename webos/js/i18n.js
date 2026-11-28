@@ -185,6 +185,8 @@ window.VLTV = window.VLTV || {};
     'Ativado': 'On',
     'Desativado': 'Off',
     'Conteúdo bloqueado': 'Blocked content',
+    'Top 10 filmes': 'Top 10 movies',
+    'Top 10 séries': 'Top 10 series',
     'Senha para sair do perfil infantil': 'Password to leave the kids profile',
     'Para sair do perfil infantil será pedida a senha dos pais.': 'The parent password will be asked to leave the kids profile.',
     'Perfil infantil sem senha para sair (padrão). Ative para que só os pais saiam dele, digitando a senha.': 'Kids profile has no exit password (default). Turn on so only parents can leave it, by entering the password.',

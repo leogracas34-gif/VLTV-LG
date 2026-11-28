@@ -243,6 +243,22 @@
     return achados.map(function (a) { return a.raw; });
   }
 
+  // Ids dos filmes que este perfil assistiu (terminou ou passou de 30 s), do mais recente para o mais antigo.
+  // Alimenta o selo "Recomendado para você" (js/selos.js).
+  function filmesAssistidos(max) {
+    var prog = ler(chave('prog'), {});
+    var achados = [];
+    Object.keys(prog).forEach(function (k) {
+      if (k.charAt(0) !== 'f') { return; }
+      var p = prog[k];
+      if (!p || !(p.fim || p.pos > MIN_RETOMAR_S)) { return; }
+      var id = parseInt(k.substring(1), 10);
+      if (isFinite(id)) { achados.push({ id: id, t: p.t || 0 }); }
+    });
+    achados.sort(function (a, b) { return b.t - a.t; });
+    return achados.slice(0, max || 50).map(function (a) { return a.id; });
+  }
+
   // ── Avaliação (Não é para mim / Gostei / Amei!) ──────────────────
   // Guardada por título: { 'series:123': 'n' | 'g' | 'a' }. Escolher a mesma opção de novo remove a avaliação.
   function avaliacao(tipo, id) {
@@ -436,6 +452,7 @@
     progresso: progresso,
     registrarContinuar: registrarContinuar,
     continuarDe: continuarDe,
+    filmesAssistidos: filmesAssistidos,
     salvarProgresso: salvarProgresso,
     favoritos: favoritos,
     favoritosDe: favoritosDe,

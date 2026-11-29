@@ -1476,8 +1476,8 @@ input::placeholder { color: #5f5f6b; }
 }
 /* Troca suave do fundo: duas camadas empilhadas. A de cima (bn-fundo2) vai apagando e mostra a de baixo, já com a imagem nova. */
 #bn-fundo2 {
-  -webkit-transition: opacity 0.9s ease;
-  transition: opacity 0.9s ease;
+  -webkit-transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: opacity;
 }
 #bn-fundo2.apagando { opacity: 0; }
@@ -1524,10 +1524,17 @@ input::placeholder { color: #5f5f6b; }
   justify-content: space-between;
   padding: 0 70px 0 80px;
   opacity: 1;
-  -webkit-transition: opacity 0.32s ease;
-  transition: opacity 0.32s ease;
+  /* Volta devagarzinho no fim (ease-out) para a troca não parecer um "pisca". */
+  -webkit-transition: opacity 0.45s cubic-bezier(0, 0, 0.2, 1);
+  transition: opacity 0.45s cubic-bezier(0, 0, 0.2, 1);
+  will-change: opacity;
 }
-.bn-conteudo.troca { opacity: 0; }
+/* Sai em 0,32 s (o mesmo tempo que o banner.js espera para trocar o texto). */
+.bn-conteudo.troca {
+  opacity: 0;
+  -webkit-transition: opacity 0.32s cubic-bezier(0.4, 0, 1, 1);
+  transition: opacity 0.32s cubic-bezier(0.4, 0, 1, 1);
+}
 
 .bn-texto { display: block; width: 1100px; }
 .bn-etiqueta {

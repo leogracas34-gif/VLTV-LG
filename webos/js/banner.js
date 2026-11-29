@@ -14,6 +14,7 @@
   var ESPERA_TMDB_MS = 4000;
   var TROCA_CONTEUDO_MS = 320;         // tempo do texto/logo/capa sumindo e voltando (igual ao CSS .bn-conteudo)
   var FUNDO_FADE_MS = 900;             // tempo do cruzamento do fundo (igual ao CSS #bn-fundo2)
+  var PRELOAD_PRIMEIRO_MS = 1500;      // 1º destaque: espera até isto pela imagem pronta (com a logo VLTV na tela) antes de mostrar o banner
   var PRELOAD_MAX_MS = 2500;           // espera no máximo isto pelas imagens do próximo destaque; depois troca mesmo assim
   var ESPERA_PRE_RESOLVER_MS = 6000;   // depois que o banner aparece, confere em segundo plano os títulos no seu painel
   var CHAVE_CACHE = 'vltv_banner_cache2';   // 2: o guardado antigo tinha ids da VPS (abria outra série)
@@ -286,7 +287,7 @@
 
   // Baixa as imagens do destaque ANTES de ele aparecer (fundo/capa e logo), para não aparecer preto nem imagem pela metade.
   // Espera no máximo PRELOAD_MAX_MS; se a internet atrasar, troca mesmo assim. Nunca rejeita.
-  function preCarregar(s) {
+  function preCarregar(s, limiteMs) {
     return new Promise(function (resolve) {
       var urls = [];
       var principal = s.fundo || s.capa;
@@ -295,13 +296,22 @@
       var falta = urls.length;
       if (falta === 0) { resolve(); return; }
       var feito = false;
-      var limite = setTimeout(fim, PRELOAD_MAX_MS);
+      var limite = setTimeout(fim, limiteMs || PRELOAD_MAX_MS);
       function fim() { if (feito) { return; } feito = true; clearTimeout(limite); resolve(); }
       urls.forEach(function (u) {
         var img = new Image();
         imagensGuardadas.push(img);
         if (imagensGuardadas.length > 12) { imagensGuardadas.shift(); }
-        img.onload = img.onerror = function () { falta--; if (falta <= 0) { fim(); } };
+        function umaPronta() { falta--; if (falta <= 0) { fim(); } }
+        img.onerror = umaPronta;
+        // Baixou: deixa a imagem DECODIFICADA antes de mostrar. Sem isso a TV decodifica na hora de pintar,
+        // e a imagem aparece "descendo" de cima para baixo (ou o fundo fica preto no meio da troca).
+        // TV antiga, sem img.decode(): segue como antes (só espera baixar).
+        img.onload = function () {
+          var d = null;
+          try { d = img.decode ? img.decode() : null; } catch (e) { d = null; }
+          if (d && d.then) { d.then(umaPronta, umaPronta); } else { umaPronta(); }
+        };
         img.src = u;
       });
     });
@@ -458,18 +468,22 @@
     });
   }
 
-  // Mostra a lista agora (sem esperar nada) e liga a troca automática.
+  // Mostra a lista e liga a troca automática. O 1º destaque só aparece com a imagem já baixada e decodificada
+  // (do guardado na TV isso leva milissegundos; com a internet lenta espera até PRELOAD_PRIMEIRO_MS e mostra assim mesmo).
   function mostrar(lista) {
     slides = lista;
     atual = 0;
-    elBanner.classList.remove('vazio');
-    elConteudo.classList.remove('troca');
-    desenhar(slides[0]);
-    reiniciarTimer();
-    preCarregarProximo();
-    if (onMudou) { onMudou(true); }
     var meu = idCarga;
-    setTimeout(function () { if (meu === idCarga) { preResolver(meu); } }, ESPERA_PRE_RESOLVER_MS);
+    preCarregar(slides[0], PRELOAD_PRIMEIRO_MS).then(function () {
+      if (meu !== idCarga || slides !== lista) { return; }
+      elBanner.classList.remove('vazio');
+      elConteudo.classList.remove('troca');
+      desenhar(slides[0]);
+      reiniciarTimer();
+      preCarregarProximo();
+      if (onMudou) { onMudou(true); }
+      setTimeout(function () { if (meu === idCarga) { preResolver(meu); } }, ESPERA_PRE_RESOLVER_MS);
+    });
   }
 
   // ── Interface pública ─────────────────────────────────────────────

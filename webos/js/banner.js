@@ -12,6 +12,9 @@
   var TIMEOUT_VPS_MS = 4000;
   var CATEGORIAS_FALLBACK = 3;
   var ESPERA_TMDB_MS = 4000;
+  var TROCA_CONTEUDO_MS = 320;         // tempo do texto/logo/capa sumindo e voltando (igual ao CSS .bn-conteudo)
+  var FUNDO_FADE_MS = 900;             // tempo do cruzamento do fundo (igual ao CSS #bn-fundo2)
+  var PRELOAD_MAX_MS = 2500;           // espera no máximo isto pelas imagens do próximo destaque; depois troca mesmo assim
   var ESPERA_PRE_RESOLVER_MS = 6000;   // depois que o banner aparece, confere em segundo plano os títulos no seu painel
   var CHAVE_CACHE = 'vltv_banner_cache2';   // 2: o guardado antigo tinha ids da VPS (abria outra série)
 
@@ -19,6 +22,7 @@
 
   var elBanner = $('banner');
   var elFundo = $('bn-fundo');
+  var elFundo2 = $('bn-fundo2');   // camada de cima do fundo (apaga devagar na troca)
   var elLogo = $('bn-logo');
   var elTitulo = $('bn-titulo');
   var elMeta = $('bn-meta');
@@ -37,6 +41,11 @@
   var onMudou = null;       // avisa o app quando o banner passa a existir ou deixa de existir
   var abrindo = false;      // procurando o título no painel depois do OK
   var timerAviso = null;
+  var idTroca = 0;          // cada troca de destaque tem o seu número (a mais nova cancela a anterior)
+  var timerFundo = null;
+  var fundoBase = null;     // destaque que a camada de baixo está mostrando
+  var fadeando = false;     // true = a camada de cima está apagando agora
+  var imagensGuardadas = [];   // mantém as imagens pré-carregadas vivas até a troca
 
   function dnsAtual() {
     return VLTV.sessao.dominio();
@@ -193,14 +202,57 @@
 
   // Desenha um destaque: fundo (TMDB nítido ou capa desfocada), logo (ou nome) e dados.
   // Qualquer erro aqui nunca deixa o banner pela metade: mantém o que já estava na tela.
+  // Usado na 1ª vez que o banner aparece (sem animação). As trocas seguintes usam mostrarSlide (cruzamento suave).
   function desenhar(s) {
-    try { desenharSlide(s); } catch (e) { /* ignora */ }
+    try { trocarFundo(s, false); desenharConteudo(s); } catch (e) { /* ignora */ }
   }
 
-  function desenharSlide(s) {
+  // ── Fundo com cruzamento suave ────────────────────────────────────
+  // Duas camadas: a de baixo recebe a imagem nova (já carregada) e a de cima, com a imagem antiga, vai apagando.
+  function pintarFundo(el, s) {
+    var url = s.fundo || s.capa || '';
+    el.classList.toggle('desfocado', !s.fundo);
+    el.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
+  }
+
+  function topoInstante(apagado) {
+    elFundo2.classList.add('sem-trans');
+    elFundo2.classList.toggle('apagando', apagado);
+    void elFundo2.offsetWidth;                 // fixa o estado antes de religar a animação
+    elFundo2.classList.remove('sem-trans');
+  }
+
+  function trocarFundo(s, comFade) {
+    if (!elFundo2) {                            // página antiga, sem a segunda camada: troca direto
+      pintarFundo(elFundo, s);
+      return;
+    }
+    clearTimeout(timerFundo);
+    if (fadeando && fundoBase) {                // troca anterior ainda no meio: a de cima passa a mostrar o que estava embaixo
+      pintarFundo(elFundo2, fundoBase);
+      topoInstante(false);
+    }
+    fadeando = false;
+    pintarFundo(elFundo, s);
+    if (!comFade || !fundoBase) {
+      pintarFundo(elFundo2, s);
+      topoInstante(false);
+      fundoBase = s;
+      return;
+    }
+    fundoBase = s;
+    fadeando = true;
+    elFundo2.classList.add('apagando');         // a de cima some devagar e revela a de baixo
+    timerFundo = setTimeout(function () {
+      pintarFundo(elFundo2, s);                 // as duas iguais de novo: pronto para a próxima troca
+      topoInstante(false);
+      fadeando = false;
+    }, FUNDO_FADE_MS + 100);
+  }
+
+  // Texto, logo, capa ao lado, dados e pontos (a parte que some e volta na troca).
+  function desenharConteudo(s) {
     elBanner.classList.toggle('com-fundo', !!s.fundo);
-    elFundo.classList.toggle('desfocado', !s.fundo);
-    elFundo.style.backgroundImage = 'url("' + (s.fundo || s.capa).replace(/"/g, '%22') + '")';
     elPoster.onerror = function () { elPoster.style.visibility = 'hidden'; };
     elPoster.style.visibility = 'visible';
     elPoster.src = s.capa;
@@ -226,6 +278,39 @@
     desenharPontos();
   }
 
+  // Baixa as imagens do destaque ANTES de ele aparecer (fundo/capa e logo), para não aparecer preto nem imagem pela metade.
+  // Espera no máximo PRELOAD_MAX_MS; se a internet atrasar, troca mesmo assim. Nunca rejeita.
+  function preCarregar(s) {
+    return new Promise(function (resolve) {
+      var urls = [];
+      var principal = s.fundo || s.capa;
+      if (principal) { urls.push(principal); }
+      if (s.logo) { urls.push(s.logo); }
+      var falta = urls.length;
+      if (falta === 0) { resolve(); return; }
+      var feito = false;
+      var limite = setTimeout(fim, PRELOAD_MAX_MS);
+      function fim() { if (feito) { return; } feito = true; clearTimeout(limite); resolve(); }
+      urls.forEach(function (u) {
+        var img = new Image();
+        imagensGuardadas.push(img);
+        if (imagensGuardadas.length > 12) { imagensGuardadas.shift(); }
+        img.onload = img.onerror = function () { falta--; if (falta <= 0) { fim(); } };
+        img.src = u;
+      });
+    });
+  }
+
+  // Com o destaque já na tela, deixa as imagens do próximo prontas (a troca seguinte não espera a internet).
+  function preCarregarProximo() {
+    var meu = idTroca;
+    setTimeout(function () {
+      if (meu !== idTroca || slides.length < 2) { return; }
+      var n = slides[(atual + 1) % slides.length];
+      if (n && n !== slides[atual] && !n.indisponivel) { preCarregar(n); }
+    }, 1500);
+  }
+
   function mostrarSlide(i, passo) {
     if (slides.length === 0) { return; }
     atual = (i + slides.length) % slides.length;
@@ -235,13 +320,21 @@
       atual = (atual + passoReal + slides.length) % slides.length;
     }
     var s = slides[atual];
+    var meu = ++idTroca;
 
-    elConteudo.classList.add('troca');
-    setTimeout(function () {
-      if (slides[atual] !== s) { return; }
-      desenhar(s);
-      elConteudo.classList.remove('troca');
-    }, 180);
+    // 1) imagens do próximo destaque prontas; 2) o fundo cruza devagar enquanto o texto some;
+    // 3) com o texto invisível, troca logo/capa/dados e ele volta já com tudo carregado.
+    preCarregar(s).then(function () {
+      if (meu !== idTroca || slides[atual] !== s) { return; }
+      elConteudo.classList.add('troca');
+      try { trocarFundo(s, true); } catch (e) { /* ignora */ }
+      setTimeout(function () {
+        if (meu !== idTroca || slides[atual] !== s) { return; }
+        try { desenharConteudo(s); } catch (e) { /* mantém o que já estava na tela */ }
+        elConteudo.classList.remove('troca');
+        preCarregarProximo();
+      }, TROCA_CONTEUDO_MS);
+    });
   }
 
   function reiniciarTimer() {
@@ -367,6 +460,7 @@
     elConteudo.classList.remove('troca');
     desenhar(slides[0]);
     reiniciarTimer();
+    preCarregarProximo();
     if (onMudou) { onMudou(true); }
     var meu = idCarga;
     setTimeout(function () { if (meu === idCarga) { preResolver(meu); } }, ESPERA_PRE_RESOLVER_MS);

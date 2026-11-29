@@ -1474,6 +1474,14 @@ input::placeholder { color: #5f5f6b; }
   -webkit-filter: blur(7px) brightness(0.72);
   filter: blur(7px) brightness(0.72);
 }
+/* Troca suave do fundo: duas camadas empilhadas. A de cima (bn-fundo2) vai apagando e mostra a de baixo, já com a imagem nova. */
+#bn-fundo2 {
+  -webkit-transition: opacity 0.9s ease;
+  transition: opacity 0.9s ease;
+  will-change: opacity;
+}
+#bn-fundo2.apagando { opacity: 0; }
+#bn-fundo2.sem-trans { -webkit-transition: none; transition: none; }
 /* Com imagem de fundo do TMDB: nítida, sem poster ao lado (como na Netflix) */
 .banner.com-fundo .bn-poster { display: none; }
 .banner.com-fundo .bn-grad {
@@ -1516,8 +1524,8 @@ input::placeholder { color: #5f5f6b; }
   justify-content: space-between;
   padding: 0 70px 0 80px;
   opacity: 1;
-  -webkit-transition: opacity 0.18s ease;
-  transition: opacity 0.18s ease;
+  -webkit-transition: opacity 0.32s ease;
+  transition: opacity 0.32s ease;
 }
 .bn-conteudo.troca { opacity: 0; }
 

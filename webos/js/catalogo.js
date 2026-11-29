@@ -403,7 +403,20 @@
     var t0 = new Date().getTime();
     lista = VLTV.parental.filtrarItens(lista, tipo);
     if (VLTV.tmdb && VLTV.tmdb.dica) {
-      for (var d = 0; d < lista.length; d++) { VLTV.tmdb.dica(tipo, lista[d].stream_id, lista[d]); }   // filmes de mesmo nome: usa a data de entrada no painel
+      var datasDoPainel = null;
+      for (var d = 0; d < lista.length; d++) {
+        // Favoritos e "Continuar assistindo" guardados antes de existir este campo vieram sem a data de entrada no painel:
+        // recupera do índice (só se faltar, só em lista pequena), senão o TMDB escolhe o filme de mesmo nome mais novo.
+        if (!lista[d].added && tipo === 'filmes' && lista.length <= 300 && VLTV.indice && VLTV.indice.titulos) {
+          if (datasDoPainel === null) {
+            datasDoPainel = {};
+            var todos = VLTV.indice.titulos('filmes') || [];
+            for (var q = 0; q < todos.length; q++) { if (todos[q].added) { datasDoPainel[todos[q].stream_id] = todos[q].added; } }
+          }
+          if (datasDoPainel[lista[d].stream_id]) { lista[d].added = datasDoPainel[lista[d].stream_id]; }
+        }
+        VLTV.tmdb.dica(tipo, lista[d].stream_id, lista[d]);   // filmes de mesmo nome: usa a data de entrada no painel
+      }
     }
     itens = lista;
     itemIdx = 0;

@@ -7,8 +7,8 @@
   var API = 'https://api.themoviedb.org/3';
   var TIMEOUT_MS = 6000;
   var VALIDADE_SEM_LOGO_MS = 7 * 24 * 3600 * 1000;   // título sem logo: tenta de novo em 7 dias
-  var PREFIXO = 'vltv_logo4_';   // 4: descarta logos/textos/capas antigos, que podiam ser de outro filme de mesmo nome (Street Fighter 1994 x 2026)
-  var PREFIXO_FUNDO = 'vltv_fundo4_';
+  var PREFIXO = 'vltv_logo5_';   // 5: descarta logos/textos/capas antigos, que podiam ser de outro filme de mesmo nome (Street Fighter 1994 x 2026)
+  var PREFIXO_FUNDO = 'vltv_fundo5_';
 
   var emAndamento = {};   // evita pesquisar o mesmo título duas vezes ao mesmo tempo
 
@@ -70,10 +70,22 @@
   var FOLGA_LANCAMENTO_MS = 30 * 24 * 3600 * 1000;
   var dicas = {};   // 'tipo_id' -> segundos (unix) em que o filme entrou no painel
 
+  // Campos que o servidor (VPS) acrescenta ao filme a partir do TMDB. Se o servidor casou um filme antigo com um
+  // lançamento de mesmo nome (antes de existir a trava dele), esses campos são do filme errado.
+  var CAMPOS_DO_SERVIDOR = ['tmdb_id', 'backdrop_path', 'logo_url', 'tmdb_release_date', 'tmdb_rank', 'tmdb_rank_brasil',
+    'is_top10', 'is_top10_brasil', 'is_novidade'];
+
   function dica(tipo, id, raw) {
     if (tipo !== 'filmes' || !raw) { return; }
     var a = parseInt(raw.added, 10);
-    if (a > 0) { dicas[tipo + '_' + id] = a; }
+    if (a > 0) {
+      dicas[tipo + '_' + id] = a;
+      // Filme que "lançou" mais de 30 dias DEPOIS de entrar no painel não é o filme do painel: ignora o que o servidor casou.
+      var lanc = Date.parse(String(raw.tmdb_release_date || '').slice(0, 10) + 'T00:00:00Z');
+      if (!isNaN(lanc) && a * 1000 + FOLGA_LANCAMENTO_MS < lanc) {
+        CAMPOS_DO_SERVIDOR.forEach(function (c) { if (raw[c] !== undefined) { delete raw[c]; } });
+      }
+    }
   }
 
   function buscaDe(tipo, id, nome) {
@@ -181,7 +193,7 @@
   // Inglês: título e sinopse em inglês (o painel manda em português).
   // Português: só serve de reserva para a sinopse quando o painel não mandou nenhuma.
   // O que o TMDB devolve fica guardado na TV: sinopse encontrada nunca é pesquisada de novo.
-  var PREFIXO_TXT = 'vltv_txt5_';
+  var PREFIXO_TXT = 'vltv_txt6_';
   var PREFIXO_TEMP = 'vltv_temp4_';
   var VALIDADE_TXT_MS = 30 * 24 * 3600 * 1000;
   var filaTxt = [];
@@ -355,7 +367,7 @@
   function fundoPronto(tipo, id) { return fundoGuardado(tipo, id); }
 
   // ── Vários fundos do mesmo título (fundo que troca devagar, como na Netflix) ───
-  var PREFIXO_FUNDOS = 'vltv_fundos2_';
+  var PREFIXO_FUNDOS = 'vltv_fundos3_';
   var MAX_FUNDOS = 6;
   var emAndamentoFundos = {};
 
@@ -473,7 +485,7 @@
   // texto no idioma do app na hora de mostrar. A lista de semelhantes vem em português (nome do painel)
   // e com o nome original, para a TV achar o mesmo título no catálogo da conta.
   // Fica guardada na TV por 14 dias.
-  var PREFIXO_FICHA = 'vltv_ficha3_';
+  var PREFIXO_FICHA = 'vltv_ficha4_';
   var VALIDADE_FICHA_MS = 14 * 24 * 3600 * 1000;
   var MAX_RECS = 40;
   var MAX_ELENCO = 20;
@@ -677,7 +689,7 @@
   // A pesquisa já devolve o pôster, então é uma só consulta por título. O resultado fica guardado na TV:
   //  - achou: a próxima vez a capa abre direto pelo TMDB, sem esperar o servidor falhar;
   //  - não achou: não pesquisa de novo por 7 dias.
-  var PREFIXO_CAPA = 'vltv_capa3_';
+  var PREFIXO_CAPA = 'vltv_capa4_';
   var filaCapa = [];
   var ativasCapa = 0;
   var emAndamentoCapa = {};
@@ -731,6 +743,21 @@
   }
 
   function chaveApi() { return chave(); }
+
+  // Apaga o que as versões anteriores guardaram (já não é lido e ocupa espaço da TV). Uma vez, bem depois da abertura.
+  function limparVersoesAntigas() {
+    try {
+      var antigos = ['vltv_logo4_', 'vltv_fundo4_', 'vltv_txt5_', 'vltv_fundos2_', 'vltv_ficha3_', 'vltv_capa3_'];
+      var apagar = [];
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var k = window.localStorage.key(i);
+        if (!k) { continue; }
+        for (var j = 0; j < antigos.length; j++) { if (k.indexOf(antigos[j]) === 0) { apagar.push(k); break; } }
+      }
+      apagar.forEach(function (k) { window.localStorage.removeItem(k); });
+    } catch (e) { /* sem acesso ao armazenamento: segue */ }
+  }
+  setTimeout(limparVersoesAntigas, 60000);
 
   VLTV.tmdb = { dica: dica, capa: capa, capaGuardada: capaGuardada, imagensPorId: imagensPorId, ficha: ficha, idadePorTid: idadePorTid, idadeDeTexto: idadeDeTexto, nomeGenero: nomeGenero, ativo: ativo, textos: textos, textosGuardados: textosGuardados, temporada: temporada, epg: epg, logo: logo, guardada: guardada, fundo: fundo, fundos: fundos, fundoGuardado: fundoPronto };
 

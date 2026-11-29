@@ -415,7 +415,7 @@
           }
           if (datasDoPainel[lista[d].stream_id]) { lista[d].added = datasDoPainel[lista[d].stream_id]; }
         }
-        VLTV.tmdb.dica(tipo, lista[d].stream_id, lista[d]);   // filmes de mesmo nome: usa a data de entrada no painel
+        VLTV.tmdb.dica(tipo, tipo === 'series' ? lista[d].series_id : lista[d].stream_id, lista[d]);   // filmes de mesmo nome: usa a data de entrada no painel
       }
     }
     itens = lista;

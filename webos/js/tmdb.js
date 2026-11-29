@@ -76,8 +76,10 @@
     'is_top10', 'is_top10_brasil', 'is_novidade'];
 
   function dica(tipo, id, raw) {
-    if (tipo !== 'filmes' || !raw) { return; }
-    var a = parseInt(raw.added, 10);
+    if (!raw) { return; }
+    // Filme: "added" (quando entrou no painel). Série: só existe "last_modified" (última atualização no painel);
+    // se foi mexida pela última vez mais de 30 dias ANTES da estreia, não pode ser esse título.
+    var a = parseInt(tipo === 'series' ? raw.last_modified : raw.added, 10);
     if (a > 0) {
       dicas[tipo + '_' + id] = a;
       // Filme que "lançou" mais de 30 dias DEPOIS de entrar no painel não é o filme do painel: ignora o que o servidor casou.
@@ -643,7 +645,7 @@
       function ehOutro(j) {
         var h = dicas[tipo + '_' + id];
         var lanc = j ? lancamentoMs(j) : 0;
-        return tipoTmdb === 'movie' && !!h && lanc > 0 && h * 1000 + FOLGA_LANCAMENTO_MS < lanc;
+        return !!h && lanc > 0 && h * 1000 + FOLGA_LANCAMENTO_MS < lanc;
       }
       achar.then(function (idTmdb) {
         if (!idTmdb) { return null; }

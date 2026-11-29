@@ -260,6 +260,8 @@ window.VLTV = window.VLTV || {};
     'TOP 10 SÉRIES': 'TOP 10 SERIES',
     'FILME EM DESTAQUE': 'FEATURED MOVIE',
     'SÉRIE EM DESTAQUE': 'FEATURED SERIES',
+    'FILME EM ALTA': 'TRENDING MOVIE',
+    'SÉRIE EM ALTA': 'TRENDING SERIES',
     'Série': 'Series',
     'Filme': 'Movie',
     'ABRINDO...': 'OPENING...',

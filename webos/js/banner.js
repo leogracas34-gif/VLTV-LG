@@ -101,17 +101,23 @@
       function ordenar(lista) {
         return arr(lista).slice().sort(function (a, b) { return (a.rank || 99) - (b.rank || 99); });
       }
-      var topF = ordenar(home.top10.filmes);
-      var topS = ordenar(home.top10.series);
+      // "Em alta": tendência da semana no TMDB, só lançamentos recentes, já cruzada com o painel pelo servidor.
+      // Servidor antigo (sem em_alta) ou lista muito curta: cai no Top 10 de sempre.
+      var alta = home.em_alta || {};
+      var altaF = ordenar(alta.filmes);
+      var altaS = ordenar(alta.series);
+      var emAlta = altaF.length + altaS.length >= 3;
+      var topF = emAlta ? altaF : ordenar(home.top10.filmes);
+      var topS = emAlta ? altaS : ordenar(home.top10.series);
 
       var saida = [];
       var n = Math.max(topF.length, topS.length);
       for (var i = 0; i < n && saida.length < MAX_SLIDES; i++) {
         if (topF[i] && filmes[topF[i].stream_id]) {
-          saida.push(slideDe('filmes', filmes[topF[i].stream_id], 'TOP 10 FILMES  •  #' + topF[i].rank));
+          saida.push(slideDe('filmes', filmes[topF[i].stream_id], (emAlta ? 'FILME EM ALTA' : 'TOP 10 FILMES') + '  •  #' + topF[i].rank));
         }
         if (topS[i] && series[topS[i].series_id] && saida.length < MAX_SLIDES) {
-          saida.push(slideDe('series', series[topS[i].series_id], 'TOP 10 SÉRIES  •  #' + topS[i].rank));
+          saida.push(slideDe('series', series[topS[i].series_id], (emAlta ? 'SÉRIE EM ALTA' : 'TOP 10 SÉRIES') + '  •  #' + topS[i].rank));
         }
       }
       return saida.filter(function (s) { return s !== null; }).map(function (s) { s.daVps = true; return s; });

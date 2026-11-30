@@ -215,6 +215,23 @@
     });
   }
 
+  // ── Miniaturas pela VPS ───────────────────────────────────────────
+  // A capa é pedida reduzida à VPS (config.js: CAPAS_URL). Se ela errar ou demorar, a TV busca no endereço original.
+  var ESPERA_MINIATURA_MS = 6000;
+  var falhasMiniatura = 0;         // seguidas
+  var miniaturaPausadaAte = 0;
+
+  function urlMiniatura(url) {
+    var base = VLTV.config && VLTV.config.CAPAS_URL;
+    if (!base || !/^https?:\/\//i.test(url) || url.indexOf(base) === 0 || new Date().getTime() < miniaturaPausadaAte) { return null; }
+    return base + '?u=' + encodeURIComponent(url);
+  }
+
+  // Várias falhas seguidas (VPS fora do ar): por 5 minutos vai direto no endereço original.
+  function miniaturaFalhou() {
+    if (++falhasMiniatura >= 6) { falhasMiniatura = 0; miniaturaPausadaAte = new Date().getTime() + 5 * 60 * 1000; }
+  }
+
   function iniciarCapa(pedido) {
     var img = pedido.img;
     var capa = img.parentNode;
@@ -237,20 +254,41 @@
     }, ESPERA_CAPA_MS);
     capasAtivas++;
 
+    var miniatura = guardada ? null : urlMiniatura(pedido.url);
+    var limiteMiniatura = null;
+    function irNaOriginal() {
+      clearTimeout(limiteMiniatura);
+      miniatura = null;
+      miniaturaFalhou();
+      img.src = pedido.url;
+    }
+
     function falhouServidor() {
+      clearTimeout(limiteMiniatura);
       if (img.parentNode !== capa) { return; }       // já foi trocada pela do TMDB
       capa.removeChild(img);
       capa.textContent = pedido.letra;
       usarCapaTmdb(pedido, capa, null);
     }
     img.onload = function () {
+      clearTimeout(limiteMiniatura);
+      if (miniatura) { falhasMiniatura = 0; }
       // Capa "corrompida": o servidor respondeu, mas a imagem vem vazia ou minúscula.
       if (img.naturalWidth < 20 || img.naturalHeight < 20) { falhouServidor(); } else { img.classList.add('ok'); }
       liberar();
     };
-    img.onerror = function () { falhouServidor(); liberar(); };
+    img.onerror = function () {
+      if (miniatura && img.parentNode === capa) { irNaOriginal(); return; }   // a vaga continua com esta capa
+      falhouServidor();
+      liberar();
+    };
     try { img.decoding = 'async'; } catch (e) { /* TV antiga: ignora */ }
-    img.src = guardada || pedido.url;
+    if (miniatura) {
+      limiteMiniatura = setTimeout(function () {
+        if (img.parentNode === capa && !img.classList.contains('ok') && noDocumento(capa)) { irNaOriginal(); }
+      }, ESPERA_MINIATURA_MS);
+    }
+    img.src = guardada || miniatura || pedido.url;
   }
 
   // ── Grade de capas ────────────────────────────────────────────────

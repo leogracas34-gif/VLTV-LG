@@ -4,7 +4,7 @@ window.VLTV = window.VLTV || {};
 
 VLTV.config = {
   // Versão mostrada em Configurações (mantenha igual ao appinfo.json).
-  VERSAO: '1.5.1',
+  VERSAO: '1.5.2',
 
   // Contato de suporte mostrado em Configurações > Sobre (ex: 'suporte@seudominio.com'). Vazio = não mostra.
   SUPORTE: 'leandro_gracas@yahoo.com.br',
@@ -94,6 +94,9 @@ VLTV.config = {
   // Passa pelo gateway, que troca o "painel:ID" pelo DNS real antes de falar com o backend.
   VPS_URL: 'https://tv.vltvplay.tech',
   VPS_APP_KEY: '__VPS_APP_KEY__',
+
+  // Capas de Filmes e Séries reduzidas e guardadas pela VPS (serviço vltv-capas). Vazio = a TV busca direto no servidor.
+  CAPAS_URL: 'https://tv.vltvplay.tech/capa/',
 
   // TMDB (logos no lugar do nome na tela de detalhes). A chave NÃO fica no código: o GitHub Actions
   // troca o texto abaixo pelo Secret TMDB_API_KEY na hora de gerar o .ipk (veja build-webos.yml).

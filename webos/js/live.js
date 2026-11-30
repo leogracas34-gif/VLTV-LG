@@ -295,7 +295,7 @@
     nome.textContent = canal.name || '';
     li.appendChild(nome);
     var estrela = document.createElement('span');
-    estrela.className = 'estrela' + (ehFavoritoCanal(canal) ? ' ativa' : '');
+    estrela.className = 'estrela' + (VLTV.dados.ehFavorito('canais', canal.stream_id) ? ' ativa' : '');
     estrela.innerHTML = ICONE_ESTRELA;
     li.appendChild(estrela);
     if (tocando && tocando.stream_id === canal.stream_id) {
@@ -336,9 +336,7 @@
   }
 
   function aplicarCanais(lista, focar) {
-    lista = VLTV.parental.filtrarItens(lista, 'canais');
-    lista = categorias[catCarregada] && categorias[catCarregada].especial === 'fav' ? completarFavoritos(lista) : agrupar(lista);
-    lista = ordenarCanais(lista);
+    lista = ordenarCanais(VLTV.parental.filtrarItens(lista, 'canais'));
     canais = lista;
     canalIdx = 0;
     renderizados = 0;
@@ -443,14 +441,14 @@
   // ── Favoritos (estrela) ───────────────────────────────────────────
   function indiceDoCanal(lista, id) {
     for (var i = 0; i < lista.length; i++) {
-      if (temId(lista[i], id)) { return i; }
+      if (String(lista[i].stream_id) === String(id)) { return i; }
     }
     return -1;
   }
 
   // Refaz a lista de Favoritos na tela (um canal saiu dela), mantendo o cursor por perto.
   function refazerFavoritos(idxManter) {
-    var favs = ordenarCanais(completarFavoritos(VLTV.dados.favoritosDe('canais')));
+    var favs = ordenarCanais(VLTV.dados.favoritosDe('canais'));
     var eraLista = (listaTocando === canais);
     canais = favs;
     renderizados = 0;
@@ -477,14 +475,9 @@
   function alternarFavoritoCanal() {
     var canal = canais[canalIdx];
     if (!canal) { return; }
-    var marcados = idsDe(canal).filter(function (id) { return VLTV.dados.ehFavorito('canais', id); });
-    var agora = false;
-    if (marcados.length > 0) {
-      // Desmarcar tira todas as versões deste canal que estavam nos favoritos.
-      marcados.forEach(function (id) { VLTV.dados.alternarFavorito({ tipo: 'canais', id: id, nome: canal.name, capa: canal.stream_icon, raw: canal }); });
-    } else {
-      agora = VLTV.dados.alternarFavorito({ tipo: 'canais', id: canal.stream_id, nome: canal.name, capa: canal.stream_icon, raw: canal });
-    }
+    var agora = VLTV.dados.alternarFavorito({
+      tipo: 'canais', id: canal.stream_id, nome: canal.name, capa: canal.stream_icon, raw: canal
+    });
     var cat = categorias[catCarregada];
     if (cat && cat.especial === 'fav') {
       if (!agora) { refazerFavoritos(canalIdx); }
@@ -538,7 +531,7 @@
     var id = ++idEpg;
     clearTimeout(timerEpg);
     if (canal.url) { return; }   // lista M3U: sem guia de programação
-    VLTV.api.epgCurto(canal.epg_stream_id || canal.stream_id, 10)
+    VLTV.api.epgCurto(canal.stream_id, 10)
       .then(function (lista) {
         if (id !== idEpg) { return; }
         var sep = VLTV.api.separarEpg(lista, Math.floor(new Date().getTime() / 1000));
@@ -596,181 +589,6 @@
       });
   }
 
-  // ── Melhor qualidade automática ───────────────────────────────────
-  // Canais da MESMA categoria com o mesmo nome e qualidades diferentes ("Canal 4K", "Canal FHD", "Canal HD", "Canal SD")
-  // viram um item só. O app abre a melhor e, se ela não abrir ou travar, desce para a próxima. config.js: QUALIDADE_AUTOMATICA.
-  var SUPERSCRITOS = /[²³¹ʰ-˿ᴬ-ᶿ⁰-₟]+/g;
-  // Cada marca precisa estar separada do resto (não mexe em letras dentro de uma palavra).
-  var MARCA_QUALIDADE = /(^|[^0-9A-Za-zÀ-ɏ])(4K|UHD|2160P|FULL[ ._-]?HD|FHD|1080P|HD|720P|SD|480P|HEVC|H[ .]?265|H[ .]?264)(?![0-9A-Za-zÀ-ɏ+])/gi;
-  var NOTA_QUALIDADE = { uhd: 5, fhd: 4, hd: 3, semMarca: 2, sd: 1 };
-  var memoNomes = {};
-
-  function qualidadeAutomatica() { return !VLTV.config || VLTV.config.QUALIDADE_AUTOMATICA !== false; }
-
-  // Separa "Canal FHD [H265]" em nome limpo, chave de comparação, nota da qualidade e se é HEVC.
-  function lerNome(nome) {
-    var original = String(nome || '');
-    var m = memoNomes['$' + original];
-    if (m) { return m; }
-    var t = original.replace(SUPERSCRITOS, ' $& ');          // "ᶠᴴᴰ" colado no nome vira palavra separada
-    try { t = t.normalize('NFKC'); } catch (e) { /* TV sem normalize */ }
-    var nota = 0;
-    var hevc = false;
-    var limpo = t, antes;
-    function tirar(todo, sep, marca) {
-      var q = marca.toUpperCase().replace(/[ ._-]/g, '');
-      var n = 0;
-      if (q === '4K' || q === 'UHD' || q === '2160P') { n = NOTA_QUALIDADE.uhd; }
-      else if (q === 'FULLHD' || q === 'FHD' || q === '1080P') { n = NOTA_QUALIDADE.fhd; }
-      else if (q === 'HD' || q === '720P') { n = NOTA_QUALIDADE.hd; }
-      else if (q === 'SD' || q === '480P') { n = NOTA_QUALIDADE.sd; }
-      else if (q === 'HEVC' || q === 'H265') { hevc = true; }
-      if (n > nota) { nota = n; }
-      return sep + ' ';
-    }
-    do { antes = limpo; limpo = limpo.replace(MARCA_QUALIDADE, tirar); } while (limpo !== antes);
-    limpo = limpo.replace(/\(\s*\)|\[\s*\]|\{\s*\}/g, ' ')
-      .replace(/\s+/g, ' ')
-      .replace(/^[\s|:\-–_.\/•]+|[\s|:\-–_.\/•]+$/g, '');
-    var chave = limpo.toLowerCase();
-    try { chave = chave.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e2) { /* segue com acento */ }
-    chave = chave.replace(/[\s|:\-–_.\/•()\[\]{}]+/g, ' ').trim();
-    m = { limpo: limpo, chave: /[a-z0-9]/.test(chave) ? chave : '', nota: nota || NOTA_QUALIDADE.semMarca, hevc: hevc };
-    memoNomes['$' + original] = m;
-    return m;
-  }
-
-  function copiar(obj) {
-    var novo = {};
-    Object.keys(obj).forEach(function (k) { if (k !== 'variantes' && k !== 'epg_stream_id') { novo[k] = obj[k]; } });
-    return novo;
-  }
-
-  // Todos os números (stream_id) que este item representa.
-  function idsDe(canal) {
-    if (!canal) { return []; }
-    if (!canal.variantes) { return [String(canal.stream_id)]; }
-    return canal.variantes.map(function (v) { return String(v.stream_id); });
-  }
-  function temId(canal, id) { return idsDe(canal).indexOf(String(id)) !== -1; }
-
-  // Devolve uma lista nova, com um item por canal. A lista do servidor não é mexida.
-  function agrupar(lista) {
-    if (!qualidadeAutomatica() || !lista || lista.length === 0) { return lista; }
-    var grupos = [];
-    var porChave = {};
-    lista.forEach(function (canal) {
-      var membros = canal && canal.variantes ? canal.variantes : [canal];
-      var chave = lerNome(membros[0] && membros[0].name).chave;
-      var g = chave ? porChave['$' + chave] : null;
-      if (!g) {
-        g = { membros: [], vistos: {}, solto: canal };
-        grupos.push(g);
-        if (chave) { porChave['$' + chave] = g; }
-      }
-      membros.forEach(function (v) {
-        var id = '$' + (v && v.stream_id);
-        if (!g.vistos[id]) { g.vistos[id] = true; g.membros.push(v); }
-      });
-    });
-    return grupos.map(function (g) {
-      if (g.membros.length < 2) { return g.solto; }
-      var ordenados = g.membros.map(function (c, i) { return { c: c, i: i, q: lerNome(c.name) }; });
-      ordenados.sort(function (a, b) {
-        if (a.q.nota !== b.q.nota) { return b.q.nota - a.q.nota; }
-        if (a.q.hevc !== b.q.hevc) { return a.q.hevc ? 1 : -1; }   // empate: o formato que toda TV abre primeiro
-        return a.i - b.i;
-      });
-      var variantes = ordenados.map(function (x) { return copiar(x.c); });
-      var item = copiar(variantes[0]);
-      item.name = ordenados[0].q.limpo;
-      if (g.membros[0].num !== undefined) { item.num = g.membros[0].num; }
-      variantes.forEach(function (v) {
-        if (!item.stream_icon && v.stream_icon) { item.stream_icon = v.stream_icon; }
-        // Guia de programação: se a melhor versão não tem, usa o de outra que tenha.
-        if (!item.epg_channel_id && v.epg_channel_id) { item.epg_channel_id = v.epg_channel_id; item.epg_stream_id = v.stream_id; }
-      });
-      item.variantes = variantes;
-      return item;
-    });
-  }
-
-  // Favorito antigo (ou vindo do celular) guarda uma versão só: completa com as outras, se a categoria já foi baixada.
-  function completarFavoritos(favs) {
-    if (!qualidadeAutomatica()) { return favs; }
-    var prontas = {};
-    return agrupar(favs.map(function (f) {
-      var cat = f && f.category_id;
-      if (!cat || !cacheCanais[cat]) { return f; }
-      if (!prontas['$' + cat]) { prontas['$' + cat] = agrupar(VLTV.parental.filtrarItens(cacheCanais[cat], 'canais')); }
-      var i = indiceDoCanal(prontas['$' + cat], f.stream_id);
-      return i === -1 ? f : prontas['$' + cat][i];
-    }));
-  }
-
-  function ehFavoritoCanal(canal) {
-    return idsDe(canal).some(function (id) { return VLTV.dados.ehFavorito('canais', id); });
-  }
-
-  // Qual versão está tocando e quais falharam há pouco (essas vão para o fim da fila por 10 minutos).
-  var MEMORIA_FALHA_MS = 10 * 60 * 1000;
-  var ESPERA_VERSAO_MS = 20000;          // não abriu nesse tempo: tenta a próxima versão
-  var JANELA_TRAVADAS_MS = 90000;
-  var ENGASGO_LONGO_MS = 5000;           // imagem parada por mais que isso conta como travada
-  var MAX_TRAVADAS = 2;
-  var falhasVersao = {};
-  var fonte = null;                      // versão do canal que está aberta agora
-  var filaVersoes = [];
-  var posVersao = 0;
-  var tocouVersao = false;
-  var travadas = [];
-  var timerVersao = null;
-  var timerEngasgo = null;
-
-  function pararVigiaVersao() {
-    clearTimeout(timerVersao);
-    clearTimeout(timerEngasgo);
-    timerEngasgo = null;
-  }
-
-  function montarFila(canal) {
-    var versoes = canal.variantes || [canal];
-    var agoraMs = new Date().getTime();
-    var boas = [], ruins = [];
-    versoes.forEach(function (v) {
-      var quando = falhasVersao['$' + v.stream_id];
-      (quando && agoraMs - quando < MEMORIA_FALHA_MS ? ruins : boas).push(v);
-    });
-    return boas.concat(ruins);
-  }
-
-  function temProxima() { return posVersao + 1 < filaVersoes.length; }
-
-  // Desce para a próxima versão. Cada uma é tentada uma vez; na última, o motor segue reconectando como sempre.
-  function proximaVersao() {
-    if (!tocando || !temProxima()) { return false; }
-    if (VLTV.protecao && !VLTV.protecao.online()) { return false; }   // sem internet: o problema não é o canal
-    falhasVersao['$' + fonte.stream_id] = new Date().getTime();
-    posVersao++;
-    reproduzindo = false;
-    iniciarCanal();
-    return true;
-  }
-
-  // A troca é feita logo depois (e não dentro do aviso do motor), para o motor terminar o que estava fazendo.
-  function pedirProximaVersao() {
-    var meuCanal = tocando, minhaPos = posVersao;
-    setTimeout(function () { if (tocando === meuCanal && posVersao === minhaPos) { proximaVersao(); } }, 0);
-  }
-
-  // true = travou vezes demais há pouco.
-  function contarTravada() {
-    var agoraMs = new Date().getTime();
-    travadas = travadas.filter(function (t) { return agoraMs - t < JANELA_TRAVADAS_MS; });
-    travadas.push(agoraMs);
-    return travadas.length >= MAX_TRAVADAS;
-  }
-
   // ── Reprodução ────────────────────────────────────────────────────
   // O motor tenta os formatos (ts, m3u8, sem extensão; a ordem vem do config), depois as bibliotecas e o player da Samsung,
   // reconecta sozinho se o canal travar e explica o motivo quando não toca.
@@ -800,7 +618,7 @@
 
   // Aprende com o resultado: se o .ts não abriu e o .m3u8 é que tocou 2 vezes seguidas, esta TV passa a começar pelo m3u8.
   function contarFormato() {
-    if (formatoContado || !tocando || (fonte && fonte.url) || !ordemTsPrimeiro || !motor.atual) { return; }
+    if (formatoContado || !tocando || tocando.url || !ordemTsPrimeiro || !motor.atual) { return; }
     formatoContado = true;
     var tipo = motor.atual.tipo;
     if (tipo === 'ts') { if (lerTsFalhas() !== 0) { gravarTsFalhas(0); } }
@@ -812,8 +630,6 @@
     modo: 'live',
     aoPlaying: function () {
       reproduzindo = true;
-      tocouVersao = true;
-      pararVigiaVersao();
       clearTimeout(timerEsperaOverlay);
       esconderOverlay();
       contarFormato();
@@ -824,25 +640,11 @@
       reproduzindo = false;
       clearTimeout(timerEsperaOverlay);
       timerEsperaOverlay = setTimeout(function () { if (tocando && !reproduzindo) { mostrarOverlay('Carregando...'); } }, 2000);
-      // Engasgo longo, repetido: esta versão está pesada para a internet agora; desce uma.
-      if (tocouVersao && !timerEngasgo && temProxima()) {
-        timerEngasgo = setTimeout(function () {
-          timerEngasgo = null;
-          if (tocando && !reproduzindo && contarTravada()) { proximaVersao(); }
-        }, ENGASGO_LONGO_MS);
-      }
     },
-    aoReconectando: function (msg) {
-      reproduzindo = false;
-      if (!tocando) { return; }
-      mostrarOverlay(msg);
-      // Não abriu em nenhum formato, ou caiu de novo: tenta a versão de baixo.
-      if (temProxima() && (!tocouVersao || contarTravada())) { pedirProximaVersao(); }
-    },
+    aoReconectando: function (msg) { reproduzindo = false; if (tocando) { mostrarOverlay(msg); } },
     aoFalha: function (msg) {
       reproduzindo = false;
       if (!tocando) { return; }
-      if (temProxima() && (!VLTV.protecao || VLTV.protecao.online())) { pedirProximaVersao(); return; }
       if (VLTV.protecao && !VLTV.protecao.online()) {
         mostrarOverlay('Sem conexão com a internet. O canal volta sozinho quando a conexão voltar.', 'erro');
       } else {
@@ -862,24 +664,16 @@
 
   function iniciarCanal() {
     mostrarOverlay('Carregando...');
-    fonte = filaVersoes[posVersao] || tocando;
     var urls = [];
-    if (fonte.url) {
-      urls.push(fonte.url);   // canal de lista M3U tem endereço próprio
+    if (tocando.url) {
+      urls.push(tocando.url);   // canal de lista M3U tem endereço próprio
     } else {
-      ordemExtensoes().forEach(function (e) { urls.push(VLTV.api.urlCanal(fonte.stream_id, e)); });
+      ordemExtensoes().forEach(function (e) { urls.push(VLTV.api.urlCanal(tocando.stream_id, e)); });
     }
     formatoContado = false;
-    tocouVersao = false;
-    travadas = [];
-    pararVigiaVersao();
     textoQualidade('');
     motor.abrir(urls);
-    if (temProxima()) {
-      timerVersao = setTimeout(function () { if (tocando && !reproduzindo && !tocouVersao) { proximaVersao(); } }, ESPERA_VERSAO_MS);
-    }
   }
-
 
   function tocar(lista, idx) {
     if (tocando && lista[idx] && String(tocando.stream_id) !== String(lista[idx].stream_id)) { anterior = tocando; }
@@ -887,8 +681,6 @@
     tocando = lista[idx];
     listaTocando = lista;
     idxTocando = idx;
-    filaVersoes = montarFila(tocando);
-    posVersao = 0;
     mostrarInfoBasica();
     marcarTocando();
     carregarEpg(tocando);
@@ -903,9 +695,6 @@
     listaTocando = null;
     textoQualidade('');
     clearTimeout(timerEsperaOverlay);
-    pararVigiaVersao();
-    filaVersoes = [];
-    posVersao = 0;
     motor.parar();
     esconderOverlay();
     marcarTocando();
@@ -980,7 +769,7 @@
     for (k = 0; k < categorias.length; k++) {
       var c = categorias[k];
       if (c.especial || categoriaTrancada(c) || !cacheCanais[c.category_id]) { continue; }
-      var l = agrupar(VLTV.parental.filtrarItens(cacheCanais[c.category_id], 'canais'));
+      var l = VLTV.parental.filtrarItens(cacheCanais[c.category_id], 'canais');
       for (i = 0; i < l.length; i++) {
         if (testar(l[i], i, false)) { return { catI: k, lista: l, idx: i }; }
       }
@@ -1014,7 +803,7 @@
 
   function irParaCanal(canal) {
     var id = String(canal.stream_id);
-    tocarAchado(acharNasListas(function (c) { return temId(c, id); }), canal);
+    tocarAchado(acharNasListas(function (c) { return String(c.stream_id) === id; }), canal);
   }
 
   // Canal pedido de fora (lembrete): abre e já em tela cheia.
@@ -1026,9 +815,7 @@
   // ── Número do canal ───────────────────────────────────────────────
   function porNumero(n) {
     return acharNasListas(function (c, i, naTela) {
-      if (naTela ? numeroDe(c, i) === n : parseInt(c.num, 10) === n) { return true; }
-      // O número de uma versão que foi juntada continua levando ao canal.
-      return !!c.variantes && c.variantes.some(function (v) { return parseInt(v.num, 10) === n; });
+      return naTela ? numeroDe(c, i) === n : parseInt(c.num, 10) === n;
     });
   }
 

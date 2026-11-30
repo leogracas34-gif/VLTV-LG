@@ -131,7 +131,7 @@
   // "raw" é o item do painel (só os campos úteis): com ele o favorito abre direto, sem buscar de novo.
   var CAMPOS_RAW = ['stream_id', 'series_id', 'name', 'stream_icon', 'cover', 'container_extension', 'rating',
                     'plot', 'genre', 'releaseDate', 'release_date', 'releasedate', 'backdrop_path', 'cast',
-                    'director', 'category_id', 'url', 'num', 'epg_channel_id', 'is_adult', 'added'];
+                    'director', 'category_id', 'url', 'num', 'epg_channel_id', 'is_adult', 'added', 'variantes', 'epg_stream_id'];
 
   function enxugar(raw) {
     if (!raw || typeof raw !== 'object') { return null; }

@@ -4,7 +4,7 @@ window.VLTV = window.VLTV || {};
 
 VLTV.config = {
   // Versão mostrada em Configurações (mantenha igual ao appinfo.json).
-  VERSAO: '1.4.9',
+  VERSAO: '1.5.0',
 
   // Contato de suporte mostrado em Configurações > Sobre (ex: 'suporte@seudominio.com'). Vazio = não mostra.
   SUPORTE: 'leandro_gracas@yahoo.com.br',
@@ -56,8 +56,11 @@ VLTV.config = {
   FORMATO_LIVE: 'm3u8',
 
   // true = mostra, junto do nome do canal, o formato e a resolução real do sinal (ex.: TS · 1920x1080 Full HD).
-  // Bom para testar a qualidade; coloque false na versão de clientes.
-  MOSTRAR_QUALIDADE: false,
+  MOSTRAR_QUALIDADE: true,
+
+  // true = canais da mesma categoria com o mesmo nome em 4K / Full HD / HD / SD aparecem uma vez só. O app abre o melhor
+  // e, se não abrir ou travar, desce sozinho para o próximo. false = lista como o servidor manda.
+  QUALIDADE_AUTOMATICA: true,
 
   // true = quando um vídeo não toca, a mensagem mostra o que foi tentado e o motivo (ajuda no suporte).
   DIAGNOSTICO: false,

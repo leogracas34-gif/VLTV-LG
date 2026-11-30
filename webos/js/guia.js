@@ -52,7 +52,8 @@
     return lerLembretes().some(function (x) { return x.id === id; });
   }
   function canalEnxuto(c) {
-    return { stream_id: c.stream_id, name: c.name, stream_icon: c.stream_icon, url: c.url, num: c.num, category_id: c.category_id };
+    return { stream_id: c.stream_id, name: c.name, stream_icon: c.stream_icon, url: c.url, num: c.num, category_id: c.category_id,
+             variantes: c.variantes, epg_stream_id: c.epg_stream_id };
   }
   // Devolve true se criou, false se removeu.
   function alternarLembrete(canal, prog) {
@@ -98,7 +99,7 @@
           andarFila();
         }
         if (item.canal.url) { fim([]); return; }   // lista M3U não tem guia de programação
-        VLTV.api.epgCurto(item.canal.stream_id, 16).then(function (l) { fim(l || []); }, function () { fim([]); });
+        VLTV.api.epgCurto(item.canal.epg_stream_id || item.canal.stream_id, 16).then(function (l) { fim(l || []); }, function () { fim([]); });
       })(fila.shift());
     }
   }

@@ -125,7 +125,13 @@
           if (terminou) { return; }
           if (res.estado === 'ok' || res.estado === 'expirado') {
             terminou = true;
-            if (res.painel) { guardar(CH_PAINEL, res.painel); }
+            if (res.painel) {
+              // Painel diferente do que a TV conhecia: apaga as listas antigas antes de abrir a lista.
+              var anterior = pegar(CH_USER) === user ? pegar(CH_PAINEL) : '';
+              guardar(CH_PAINEL, res.painel);
+              VLTV.painel.aoEntrar(user, res.painel, anterior).then(function () { resolve(res); });
+              return;
+            }
             resolve(res);
             return;
           }

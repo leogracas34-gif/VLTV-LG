@@ -514,6 +514,7 @@
   // Falha da tentativa atual: anota o motivo e segue para a próxima (ou reconecta, se já estava tocando).
   P.aoErro = function (erro) {
     if (!this.ativo || !this.atual) { return; }
+    if (VLTV.painel) { VLTV.painel.conferir(true); }   // pode ser migração de painel
     var t = this.atual;
     erro.estrategia = erro.estrategia || t.estrategia;
     erro.ext = erro.ext || (t.url ? tipoDaUrl(t.url) : '');
@@ -606,6 +607,7 @@
   P.reconectar = function (motivo) {
     var self = this;
     if (!this.ativo || !this.atual) { return; }
+    if (VLTV.painel) { VLTV.painel.conferir(true); }
     if (this.reconexoes >= MAX_RECONEXOES[this.modo]) {
       this.erros.push({ estrategia: this.atual.estrategia, tipo: motivo === 'erro' ? 'rede' : 'tempo' });
       this.falhar();

@@ -105,6 +105,8 @@
       telas[n].classList.toggle('escondida', n !== nome);
     });
     telaAtual = nome;
+    // Ao navegar, confere se o cliente foi migrado de painel.
+    if (TELAS_SEM_VIGIA && TELAS_SEM_VIGIA.indexOf(nome) === -1) { VLTV.painel.conferir(false); }
     aplicarVisualInfantil();
     vigiarDemoraCarregando(nome === 'carregando');
     var faixa = $('faixa-campanha');

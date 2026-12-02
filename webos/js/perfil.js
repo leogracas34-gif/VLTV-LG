@@ -202,6 +202,8 @@
   function menuAberto() { return !!menu; }
   function aberto() { return telaAberta() || menuAberto(); }
 
+  var aoFecharTelaCb = null;
+
   function fecharTela() {
     if (!telaAberta()) { return; }
     fecharForm(true);
@@ -209,6 +211,8 @@
     var f = aoFechar;
     aoFechar = null;
     if (f) { try { f(); } catch (e) { /* ignora */ } }
+    // A janela sumiu com o foco dentro dela: devolve o foco à tela de baixo (senão o controle fica sem foco nenhum).
+    if (aoFecharTelaCb) { try { aoFecharTelaCb(); } catch (e) { /* ignora */ } }
   }
 
   function fechar() {
@@ -796,6 +800,7 @@
 
   VLTV.perfil = {
     abrir: abrir, abrirTroca: abrirTroca, abrirMenu: abrirMenu, atualizar: atualizar, fechar: fechar,
-    aberto: aberto, tecla: tecla, avatar: avatar
+    aberto: aberto, tecla: tecla, avatar: avatar,
+    aoFecharTela: function (f) { aoFecharTelaCb = f; }
   };
 })();

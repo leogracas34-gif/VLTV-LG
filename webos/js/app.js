@@ -689,6 +689,16 @@
     var ativo = document.activeElement;
     var i = tiles.indexOf(ativo);
 
+    // Rede de segurança: se nada da Home está com o foco (ex.: acabou de fechar "Quem está assistindo?"),
+    // a primeira tecla devolve o foco ao último cartão em vez de ser perdida.
+    if (!ativo || ativo === document.body || ativo === document.documentElement || !$('tela-home').contains(ativo)) {
+      if (ultimoTile.disabled) {
+        ultimoTile = [tileLive, tileFilmes, tileSeries].filter(function (t) { return !t.disabled; })[0] || btnListas;
+      }
+      ultimoTile.focus();
+      return;
+    }
+
     var temBanner = VLTV.banner.visivel();
     var temDestaque = VLTV.destaque.visivel();
     if (i !== -1) {
@@ -756,6 +766,17 @@
     detalhes: function (k) { return VLTV.detalhes.tecla(k); },
     player: function (k) { return VLTV.player.tecla(k); }
   };
+
+  // "Quem está assistindo?" fechou: devolve o foco ao controle na Home (sem isso ele ficava sem foco nenhum).
+  if (VLTV.perfil && VLTV.perfil.aoFecharTela) {
+    VLTV.perfil.aoFecharTela(function () {
+      if (telaAtual !== 'home') { return; }
+      if (ultimoTile.disabled) {
+        ultimoTile = [tileLive, tileFilmes, tileSeries].filter(function (t) { return !t.disabled; })[0] || btnListas;
+      }
+      setTimeout(function () { if (telaAtual === 'home' && !(VLTV.perfil && VLTV.perfil.aberto())) { ultimoTile.focus(); } }, 0);
+    });
+  }
 
   // Veio coisa nova do celular: se o catálogo está aberto, atualiza Favoritos e "Continuar assistindo".
   if (VLTV.nuvem) {

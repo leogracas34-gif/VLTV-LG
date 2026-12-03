@@ -1,6 +1,6 @@
 /* VLTV Play | Acabamento profissional (LG e Samsung)
    Arquivo carregado por último no index.html. Não mexe em nenhuma lógica: só visual.
-   1) Logo VL igual em todas as telas (carregamento, login, licença, aparelho não compatível) e maior na Home
+   1) Logo VL igual em todas as telas (carregamento, login, licença, aparelho não compatível); a logo da Home continua no tamanho original
    2) Entrada suave (fade) ao trocar de tela, só com opacidade (não usa transform: não atrapalha o vídeo)
    3) Mensagens de erro e de lista vazia centralizadas, com ícone
    4) Carregamento com a marca "respirando"
@@ -16,31 +16,52 @@
 }
 .logo-vl .vl-marca {
   display: block;
-  -webkit-filter: saturate(1.35) brightness(1.18) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
-  filter: saturate(1.35) brightness(1.18) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
+  -webkit-filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
 }
 .logo-vl .vl-nome { margin-top: 18px; padding-left: 12px; color: #fff; }
 .logo-vl .vl-nome span { color: var(--destaque-claro); }
 
 /* Carregamento (primeira tela ao abrir o app): marca grande */
-#tela-carregando .logo-vl { margin-bottom: 44px; font-size: 52px; letter-spacing: 16px; }
-#tela-carregando .logo-vl .vl-marca { width: 420px; height: 273px; }
-#tela-carregando .logo-vl .vl-nome { margin-top: 26px; padding-left: 16px; }
+#tela-carregando .logo-vl { margin-bottom: 36px; font-size: 38px; letter-spacing: 12px; }
+#tela-carregando .logo-vl .vl-marca { width: 210px; height: 210px; }
+#tela-carregando .logo-vl .vl-nome { margin-top: 20px; padding-left: 12px; }
 
 /* Aparelho não compatível e Licença */
 #tela-incompativel .logo-vl { margin-bottom: 36px; }
-#tela-incompativel .logo-vl .vl-marca { width: 240px; height: 156px; }
+#tela-incompativel .logo-vl .vl-marca { width: 150px; height: 150px; }
 #tela-licenca .logo-vl { margin-bottom: 18px; font-size: 34px; letter-spacing: 10px; }
-#tela-licenca .logo-vl .vl-marca { width: 168px; height: 109px; }
+#tela-licenca .logo-vl .vl-marca { width: 112px; height: 112px; }
 #tela-licenca .logo-vl .vl-nome { margin-top: 12px; padding-left: 10px; }
 
 /* Login: só a marca (a tela é cheia de campos) */
 #tela-login .logo-vl { margin-bottom: 20px; }
-#tela-login .logo-vl .vl-marca { width: 130px; height: 85px; }
+#tela-login .logo-vl .vl-marca { width: 80px; height: 80px; }
 #tela-login .logo-vl .vl-nome { display: none; }
 
-/* Home: marca maior no canto esquerdo (era 72x47) */
-#tela-home .logo-marca { width: 116px; height: 76px; }
+/* Home: logo no canto esquerdo (quadrada, mesmo tamanho de antes) */
+#tela-home .logo-marca {
+  width: 58px; height: 58px;
+  -webkit-filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+}
+
+/* Home: logo com o nome embaixo */
+#tela-home .logo-pequeno {
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center;
+  margin-top: 14px;
+}
+#tela-home .logo-pequeno .logo-nome {
+  margin-top: 6px;
+  padding-left: 4px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  line-height: 1;
+  color: #fff;
+}
 
 /* ── 2) Entrada suave entre telas ───────────────────── */
 /* Só opacidade e só nas telas sem vídeo. TV ao vivo, player, catálogo e detalhes ficam como estão (pesados). */

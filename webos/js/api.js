@@ -193,6 +193,104 @@
     return { atual: atual, proximos: resto, espera: espera };
   }
 
+  // ── Episódios de série: cache + pedido único + pedido duplo ─────────
+  var SERIE_VALIDADE_MS = 20 * 60 * 1000;   // resposta guardada por 20 minutos
+  var SERIE_DUPLO_MS = 5000;                // painel não respondeu em 5 s: manda um segundo pedido igual
+  var serieGuardada = {};                   // chave -> { t, dados }
+  var serieNoAr = {};                       // chave -> Promise (pedido já a caminho)
+
+  function chaveSerie(serieId) {
+    var s = VLTV.sessao.ler();
+    return s ? (s.dns + '|' + s.user + '|' + serieId) : '';
+  }
+
+  function lerSerieBruta(serieId) {
+    return chamar('get_series_info', '&series_id=' + enc(serieId)).then(function (dados) {
+      var info = (dados && dados.info) || {};
+      var bruto = (dados && dados.episodes) || {};
+      var porTemporada = {};
+
+      if (Array.isArray(bruto)) {
+        bruto.forEach(function (ep) {
+          var n = String(ep.season || 1);
+          (porTemporada[n] = porTemporada[n] || []).push(ep);
+        });
+      } else {
+        Object.keys(bruto).forEach(function (n) {
+          porTemporada[n] = Array.isArray(bruto[n]) ? bruto[n] : [];
+        });
+      }
+
+      var temporadas = Object.keys(porTemporada)
+        .sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); })
+        .map(function (n) {
+          var eps = porTemporada[n].slice().sort(function (a, b) {
+            return (parseInt(a.episode_num, 10) || 0) - (parseInt(b.episode_num, 10) || 0);
+          });
+          return { numero: n, episodios: eps };
+        })
+        .filter(function (t) { return t.episodios.length > 0; });
+
+      return { info: info, temporadas: temporadas };
+    });
+  }
+
+  // Dois pedidos iguais ao mesmo tempo: vale o que chegar primeiro com sucesso.
+  // O segundo sai se o primeiro passar de 5 s sem resposta ou se o primeiro falhar.
+  function serieComPedidoDuplo(serieId) {
+    return new Promise(function (resolve, reject) {
+      var fim = false;
+      var abertos = 0;
+      var segundoSaiu = false;
+      var timerDuplo = null;
+
+      function sucesso(d) {
+        if (fim) { return; }
+        fim = true;
+        clearTimeout(timerDuplo);
+        resolve(d);
+      }
+      function falhou(e) {
+        abertos--;
+        if (fim) { return; }
+        if (!segundoSaiu) { disparar(true); return; }
+        if (abertos <= 0) { fim = true; clearTimeout(timerDuplo); reject(e); }
+      }
+      function disparar(segundo) {
+        if (fim) { return; }
+        if (segundo) { segundoSaiu = true; clearTimeout(timerDuplo); marcar('pedido duplo get_series_info'); }
+        abertos++;
+        lerSerieBruta(serieId).then(sucesso, falhou);
+      }
+
+      disparar(false);
+      timerDuplo = setTimeout(function () { if (!segundoSaiu) { disparar(true); } }, SERIE_DUPLO_MS);
+    });
+  }
+
+  function infoSerieRapida(serieId) {
+    var chave = chaveSerie(serieId);
+    if (!chave) { return Promise.reject(new Error('sem sessão')); }
+    var g = serieGuardada[chave];
+    if (g && (new Date().getTime() - g.t) < SERIE_VALIDADE_MS) { return Promise.resolve(g.dados); }
+    if (serieNoAr[chave]) { return serieNoAr[chave]; }
+
+    var p = serieComPedidoDuplo(serieId).then(function (dados) {
+      delete serieNoAr[chave];
+      // Resposta sem episódios nunca fica guardada (a próxima vez pede de novo).
+      if (dados && dados.temporadas && dados.temporadas.length > 0) {
+        serieGuardada[chave] = { t: new Date().getTime(), dados: dados };
+      }
+      return dados;
+    }, function (e) {
+      delete serieNoAr[chave];
+      throw e;
+    });
+    serieNoAr[chave] = p;
+    return p;
+  }
+
+
   VLTV.api = {
     quieto: emQuieto,
     separarEpg: separarEpg,
@@ -292,36 +390,16 @@
     },
 
     // Devolve { info, temporadas: [{ numero, episodios: [...] }] } com as temporadas em ordem.
+    // Guarda a resposta por 20 min, junta pedidos iguais e, se o painel demorar, manda um segundo pedido igual.
     infoSerie: function (serieId) {
       if (daLista()) { return pronto(VLTV.m3u.infoSerie(serieId)); }
-      return chamar('get_series_info', '&series_id=' + enc(serieId)).then(function (dados) {
-        var info = (dados && dados.info) || {};
-        var bruto = (dados && dados.episodes) || {};
-        var porTemporada = {};
+      return infoSerieRapida(serieId);
+    },
 
-        if (Array.isArray(bruto)) {
-          bruto.forEach(function (ep) {
-            var n = String(ep.season || 1);
-            (porTemporada[n] = porTemporada[n] || []).push(ep);
-          });
-        } else {
-          Object.keys(bruto).forEach(function (n) {
-            porTemporada[n] = Array.isArray(bruto[n]) ? bruto[n] : [];
-          });
-        }
-
-        var temporadas = Object.keys(porTemporada)
-          .sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); })
-          .map(function (n) {
-            var eps = porTemporada[n].slice().sort(function (a, b) {
-              return (parseInt(a.episode_num, 10) || 0) - (parseInt(b.episode_num, 10) || 0);
-            });
-            return { numero: n, episodios: eps };
-          })
-          .filter(function (t) { return t.episodios.length > 0; });
-
-        return { info: info, temporadas: temporadas };
-      });
+    // Pré-carga: pede os episódios de uma série em segundo plano (quem abrir os detalhes depois já acha pronto).
+    preCarregarSerie: function (serieId) {
+      if (daLista() || !serieId) { return; }
+      infoSerieRapida(serieId).catch(function () { /* só aquecimento */ });
     },
 
     // tipo: 'movie' (filme) ou 'series' (episódio). ext: extensão do arquivo ('mp4', 'mkv'...).

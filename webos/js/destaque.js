@@ -129,7 +129,19 @@
     aplicarLayout(false);
   }
 
+  // Destaque da semana é série: depois de um instante, já pede os episódios dela.
+  var timerAquecer = null;
+  function aquecerSerie(s) {
+    clearTimeout(timerAquecer);
+    if (!s || s.tipo !== 'series' || !s.raw || !s.raw.series_id) { return; }
+    timerAquecer = setTimeout(function () {
+      if (item !== s) { return; }
+      try { VLTV.api.preCarregarSerie(s.raw.series_id); } catch (e) { /* ignora */ }
+    }, 1500);
+  }
+
   function desenhar() {
+    aquecerSerie(item);
     try {
       var s = item;
       elCard.classList.toggle('com-fundo', !!s.fundo);

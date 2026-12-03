@@ -328,6 +328,18 @@
     }, 1500);
   }
 
+  // Série no banner: depois de um instante parada, já pede os episódios dela (a tela de detalhes abre com tudo pronto).
+  var timerAquecerSerie = null;
+  function aquecerSerie(s) {
+    clearTimeout(timerAquecerSerie);
+    if (!s || s.tipo !== 'series' || !s.raw || !s.raw.series_id) { return; }
+    var meu = idTroca;
+    timerAquecerSerie = setTimeout(function () {
+      if (meu !== idTroca || slides[atual] !== s) { return; }
+      try { VLTV.api.preCarregarSerie(s.raw.series_id); } catch (e) { /* ignora */ }
+    }, 1200);
+  }
+
   function mostrarSlide(i, passo) {
     if (slides.length === 0) { return; }
     atual = (i + slides.length) % slides.length;
@@ -348,6 +360,7 @@
       setTimeout(function () {
         if (meu !== idTroca || slides[atual] !== s) { return; }
         try { desenharConteudo(s); } catch (e) { /* mantém o que já estava na tela */ }
+        aquecerSerie(s);
         elConteudo.classList.remove('troca');
         preCarregarProximo();
       }, TROCA_CONTEUDO_MS);
@@ -440,7 +453,7 @@
       if (s.resolvido || s.indisponivel) { proximo(); return; }
       // Conferir os destaques no painel é trabalho de segundo plano: espera o controle ficar parado.
       if (VLTV.segundoPlanoLivre && !VLTV.segundoPlanoLivre(false)) { fila.unshift(s); setTimeout(proximo, 800); return; }
-      resolverSlide(s).then(function () { setTimeout(proximo, 300); });
+      resolverSlide(s).then(function () { if (slides[atual] === s) { aquecerSerie(s); } setTimeout(proximo, 300); });
     }
     proximo();
   }
@@ -492,6 +505,7 @@
       elBanner.classList.remove('vazio');
       elConteudo.classList.remove('troca');
       desenhar(slides[0]);
+      aquecerSerie(slides[0]);
       reiniciarTimer();
       preCarregarProximo();
       if (onMudou) { onMudou(true); }

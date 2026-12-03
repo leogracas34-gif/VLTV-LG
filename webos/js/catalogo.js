@@ -409,6 +409,22 @@
     }
     bombearCapasDepois();
     traduzirVisiveis();
+    aquecerSerieSel();
+  }
+
+  // Série parada na grade: já pede os episódios dela (abre a tela de detalhes com tudo pronto).
+  var timerSerieSel = null;
+  function aquecerSerieSel() {
+    clearTimeout(timerSerieSel);
+    if (tipo !== 'series') { return; }
+    var it = itens[itemIdx];
+    if (!it || !it.series_id) { return; }
+    var lote = itens;
+    var idx = itemIdx;
+    timerSerieSel = setTimeout(function () {
+      if (lote !== itens || idx !== itemIdx) { return; }
+      try { VLTV.api.preCarregarSerie(it.series_id); } catch (e) { /* ignora */ }
+    }, 900);
   }
 
   // Idioma inglês: troca o nome dos títulos que aparecem na tela pelo nome em inglês do TMDB (quando existe).

@@ -15,6 +15,11 @@
   var elLista = null;
   var elSub = null;
   var elGerenciar = null;
+  var elGrande = null;       // painel da esquerda (perfil em foco, grande)
+  var elGrandeBox = null;
+  var elGrandeNome = null;
+  var elGrandeSub = null;
+  var entrando = false;      // true só na abertura: os perfis entram um depois do outro
   var perfis = [];
   var cartoes = [];        // botões da grade: um por perfil + o "+" no fim
   var idx = 0;             // item da grade em foco
@@ -28,61 +33,87 @@
 
   // ── Visual (injetado aqui para não mexer em outros arquivos) ──────
   var CSS = '' +
-    '#aviso-perfil{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
-    'background:radial-gradient(ellipse at 50% 18%,#2a1d48 0%,#0d0d14 68%);font-family:var(--fonte);font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"calt" 0;text-rendering:optimizeSpeed;}' +
+    '#aviso-perfil{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;overflow:hidden;background:radial-gradient(ellipse at 50% 18%,#2a1d48 0%,#0d0d14 68%);font-family:var(--fonte);font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"calt" 0;text-rendering:optimizeSpeed;}' +
     '#aviso-perfil *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"calt" 0;}' +
     '#aviso-perfil.escondida{display:none;}' +
-    /* fundo: capas de filmes e séries trocando devagar (as mesmas da proteção de tela) */
-    '#aviso-perfil .perfil-fundo{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center;opacity:0;-webkit-transform:scale(1.04);transform:scale(1.04);' +
-    '-webkit-transition:opacity 1.6s ease;transition:opacity 1.6s ease;}' +
+    '/* fundo: capas de filmes e séries trocando devagar (as mesmas da proteção de tela) */' +
+    '#aviso-perfil .perfil-fundo{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center;opacity:0;-webkit-transform:scale(1.04);transform:scale(1.04);-webkit-transition:opacity 1.6s ease;transition:opacity 1.6s ease;}' +
     '#aviso-perfil .perfil-fundo.on{opacity:1;}' +
-    '#aviso-perfil .perfil-veu{position:absolute;top:0;left:0;right:0;bottom:0;' +
-    'background:radial-gradient(ellipse at 50% 46%,rgba(8,8,12,.50) 0%,rgba(8,8,12,.80) 62%,rgba(5,5,8,.96) 100%),linear-gradient(180deg,rgba(8,8,12,.55) 0%,rgba(8,8,12,0) 30%,rgba(8,8,12,.7) 100%);}' +
-    '#aviso-perfil h2{position:relative;z-index:2;font-size:64px;font-weight:700;color:#f5f5f7;margin:0 0 54px;letter-spacing:.5px;text-shadow:0 4px 26px rgba(0,0,0,.65);}' +
-    '#aviso-perfil .perfil-lista{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;max-width:1750px;}' +
-    '#aviso-perfil .perfil-card{display:flex;flex-direction:column;align-items:center;width:240px;margin:0 12px 22px;padding:22px 0 14px;' +
-    'background:transparent;border:0;border-radius:24px;color:#b9b9c4;font-family:var(--fonte);outline:none;opacity:.8;' +
-    '-webkit-transition:opacity .18s ease,-webkit-transform .18s ease;transition:opacity .18s ease,transform .18s ease;}' +
-    /* avatar: quadrado de cantos redondos (como na Netflix) */
-    '.perfil-avatar,.perfil-mini{position:relative;border-radius:20%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
-    'font-weight:700;color:#fff;box-sizing:border-box;flex:none;background-origin:border-box;text-shadow:0 3px 10px rgba(0,0,0,.28);}' +
-    '#aviso-perfil .perfil-avatar{width:176px;height:176px;font-size:84px;border:5px solid rgba(255,255,255,0.14);box-shadow:0 14px 34px rgba(0,0,0,.55);' +
-    '-webkit-transition:box-shadow .18s ease,border-color .18s ease;transition:box-shadow .18s ease,border-color .18s ease;}' +
+    '#aviso-perfil .perfil-veu{position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 46%,rgba(8,8,12,.45) 0%,rgba(8,8,12,.80) 66%,rgba(5,5,8,.95) 100%),linear-gradient(180deg,rgba(8,8,12,.55) 0%,rgba(8,8,12,0) 30%,rgba(8,8,12,.7) 100%);}' +
+    '/* marca no canto: logo VL com o nome embaixo (igual às outras telas) */' +
+    '#aviso-perfil .pf-marca{position:absolute;z-index:2;top:46px;left:64px;display:flex;flex-direction:column;align-items:center;}' +
+    '#aviso-perfil .pf-marca svg{display:block;width:64px;height:64px;}' +
+    '#aviso-perfil .pf-marca-nome{margin-top:6px;padding-left:5px;font-size:19px;font-weight:800;letter-spacing:5px;color:#fff;}' +
+    '#aviso-perfil .pf-marca-nome span{color:var(--destaque-claro,#ff4b55);}' +
+    '/* esquerda: perfil em foco, grande */' +
+    '#aviso-perfil .pf-esq{position:absolute;z-index:2;left:150px;top:210px;width:640px;text-align:center;}' +
+    '#aviso-perfil .pf-grande{width:330px;height:330px;margin:0 auto;padding:10px;border-radius:50%;box-sizing:border-box;background:linear-gradient(135deg,#ff4b55,#a50c16);box-shadow:0 0 90px rgba(var(--destaque-rgb),.5);-webkit-animation:pfTroca .3s ease both;animation:pfTroca .3s ease both;}' +
+    '#aviso-perfil .pf-grande .perfil-avatar{width:310px;height:310px;border:0;box-shadow:none;border-radius:50%;font-size:130px;}' +
+    '#aviso-perfil .pf-grande-mais{width:310px;height:310px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:170px;font-weight:300;color:#fff;background:#1a1a24;}' +
+    '#aviso-perfil .pf-gnome{margin-top:36px;font-size:70px;font-weight:800;letter-spacing:-1px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 4px 24px rgba(0,0,0,.6);}' +
+    '#aviso-perfil .pf-gsub{margin-top:8px;font-size:28px;color:#c0c0cc;}' +
+    '@-webkit-keyframes pfTroca{from{opacity:0;-webkit-transform:scale(.94);}to{opacity:1;-webkit-transform:scale(1);}}' +
+    '@keyframes pfTroca{from{opacity:0;transform:scale(.94);}to{opacity:1;transform:scale(1);}}' +
+    '@-webkit-keyframes pfEntra{from{opacity:0;-webkit-transform:translateX(40px);}to{opacity:1;-webkit-transform:translateX(0);}}' +
+    '@keyframes pfEntra{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:translateX(0);}}' +
+    '/* direita: título + lista de perfis */' +
+    '#aviso-perfil .pf-dir{position:absolute;z-index:2;left:900px;top:150px;width:880px;}' +
+    '#aviso-perfil .pf-eyebrow{font-size:24px;font-weight:800;letter-spacing:9px;color:var(--destaque-claro,#ff4b55);}' +
+    '#aviso-perfil h2{margin:10px 0 18px;font-size:54px;font-weight:800;color:#f5f5f7;letter-spacing:0;text-shadow:0 4px 26px rgba(0,0,0,.65);}' +
+    '#aviso-perfil .perfil-lista{position:relative;display:block;margin:0 -24px;padding:14px 24px;max-height:616px;overflow:hidden;}' +
+    '#aviso-perfil .perfil-card{position:relative;display:flex;flex-direction:row;align-items:center;width:100%;height:112px;margin:0 0 14px;padding:0 34px;box-sizing:border-box;text-align:left;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.08);border-radius:26px;color:#d2d2dc;font-family:var(--fonte);outline:none;-webkit-transition:background .18s ease,box-shadow .18s ease;transition:background .18s ease,box-shadow .18s ease;}' +
+    '#aviso-perfil .perfil-lista.entra .perfil-card{-webkit-animation:pfEntra .38s ease both;animation:pfEntra .38s ease both;}' +
+    '#aviso-perfil .perfil-card.foco{color:#fff;border-color:transparent;background:linear-gradient(90deg,rgba(229,9,20,.92),rgba(140,8,20,.78));box-shadow:0 18px 50px rgba(var(--destaque-rgb),.35);}' +
+    '/* avatares: redondos (o mesmo desenho, em qualquer tamanho) */' +
+    '.perfil-avatar,.perfil-mini{position:relative;border-radius:50%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;color:#fff;box-sizing:border-box;flex:none;background-origin:border-box;text-shadow:0 3px 10px rgba(0,0,0,.28);}' +
     '.perfil-avatar img,.perfil-mini img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;}' +
-    '#aviso-perfil .perfil-nome{margin-top:22px;font-size:33px;font-weight:700;max-width:224px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 2px 12px rgba(0,0,0,.7);}' +
-    '#aviso-perfil .perfil-tag{margin-top:4px;height:28px;font-size:22px;color:#a8a8b6;}' +
-    '#aviso-perfil .perfil-card.foco{opacity:1;color:#fff;-webkit-transform:scale(1.12);transform:scale(1.12);}' +
-    '#aviso-perfil .perfil-card.foco .perfil-avatar{border-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.18),0 24px 54px rgba(0,0,0,.75),0 0 64px rgba(var(--destaque-rgb),.5);}' +
-    '#aviso-perfil .perfil-card.foco .perfil-nome{color:#fff;}' +
-    '#aviso-perfil .perfil-mais{width:176px;height:176px;border-radius:20%;border:5px dashed rgba(255,255,255,.28);background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:92px;color:#b9b9c4;box-sizing:border-box;}' +
-    '#aviso-perfil .perfil-card.foco .perfil-mais{border-style:solid;border-color:#fff;color:#fff;background:rgba(255,255,255,.14);}' +
-    '#aviso-perfil .perfil-lapis{position:absolute;right:4px;bottom:4px;width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.72);border:3px solid #fff;font-size:30px;display:flex;align-items:center;justify-content:center;}' +
-    '#aviso-perfil .perfil-gerenciar{position:relative;z-index:2;margin-top:26px;padding:14px 46px;font-size:27px;font-weight:700;font-family:var(--fonte);color:#d8d8e0;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.32);border-radius:999px;outline:none;' +
-    '-webkit-transition:-webkit-transform .18s ease;transition:transform .18s ease;}' +
-    '#aviso-perfil .perfil-gerenciar.foco{color:#0b0b10;border-color:#fff;background:#fff;-webkit-transform:scale(1.06);transform:scale(1.06);}' +
-    '#aviso-perfil .aviso-sub{position:absolute;z-index:2;bottom:46px;left:0;right:0;text-align:center;font-size:25px;color:#a8a8b6;margin:0;text-shadow:0 2px 10px rgba(0,0,0,.8);}' +
-    /* formulário (criar/editar): vidro escuro por cima das capas */
-    '#aviso-perfil .perfil-form{position:absolute;z-index:3;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
-    'background:radial-gradient(ellipse at 50% 38%,rgba(14,14,20,.80) 0%,rgba(6,6,9,.95) 75%);}' +
-    '#aviso-perfil .perfil-form h3{font-size:54px;font-weight:700;color:#f5f5f7;margin:0 0 18px;text-shadow:0 4px 22px rgba(0,0,0,.6);}' +
-    '#aviso-perfil .perfil-form .perfil-avatar{width:150px;height:150px;font-size:74px;margin-bottom:18px;border-width:6px;box-shadow:0 18px 44px rgba(0,0,0,.65),0 0 0 8px rgba(255,255,255,.07);}' +
-    '#aviso-perfil .pf-campo{width:780px;height:76px;margin:7px 0;font-size:33px;font-family:var(--fonte);font-weight:700;color:#fff;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.16);border-radius:16px;outline:none;box-sizing:border-box;padding:0 28px;text-align:center;' +
-    '-webkit-transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;}' +
-    '#aviso-perfil .pf-campo.foco{border-color:#fff;background:rgba(255,255,255,.17);box-shadow:0 0 0 5px rgba(var(--destaque-rgb),.5);}' +
+    '#aviso-perfil .perfil-card .perfil-mini{width:84px;height:84px;font-size:40px;}' +
+    '#aviso-perfil .pf-txt{flex:1;margin-left:30px;min-width:0;}' +
+    '#aviso-perfil .perfil-nome{font-size:38px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+    '#aviso-perfil .perfil-tag{margin-top:3px;font-size:22px;font-weight:600;color:#9c9ca8;}' +
+    '#aviso-perfil .perfil-card.foco .perfil-tag{color:#ffd5d8;}' +
+    '#aviso-perfil .pf-dir-seta{font-size:36px;font-weight:700;opacity:0;}' +
+    '#aviso-perfil .perfil-card.foco .pf-dir-seta{opacity:1;}' +
+    '#aviso-perfil .perfil-card.mais{background:transparent;border:2px dashed rgba(255,255,255,.22);}' +
+    '#aviso-perfil .perfil-card.mais.foco{border:2px solid transparent;background:linear-gradient(90deg,rgba(229,9,20,.92),rgba(140,8,20,.78));}' +
+    '#aviso-perfil .pf-mais-ic{width:84px;height:84px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:300;color:#fff;background:rgba(255,255,255,.1);}' +
+    '#aviso-perfil .perfil-card.mais.foco .pf-mais-ic{background:rgba(255,255,255,.22);}' +
+    '#aviso-perfil .perfil-gerenciar{margin-top:14px;padding:12px 34px;font-size:24px;font-weight:700;font-family:var(--fonte);color:#d8d8e0;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.28);border-radius:999px;outline:none;}' +
+    '#aviso-perfil .perfil-gerenciar.foco{color:#0b0b10;border-color:#fff;background:#fff;}' +
+    '#aviso-perfil .aviso-sub{position:absolute;z-index:2;bottom:44px;left:150px;right:auto;text-align:left;font-size:25px;color:#a8a8b6;margin:0;text-shadow:0 2px 10px rgba(0,0,0,.8);}' +
+    '/* formulário (criar/editar): painel único por cima das capas */' +
+    '#aviso-perfil .perfil-form{position:absolute;z-index:3;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 38%,rgba(10,10,15,.98) 0%,rgba(4,4,7,.99) 75%);}' +
+    '#aviso-perfil .perfil-form h3{position:absolute;top:104px;left:0;right:0;text-align:center;margin:0;font-size:24px;font-weight:800;letter-spacing:9px;color:var(--destaque-claro,#ff4b55);text-transform:uppercase;}' +
+    '#aviso-perfil .pf-painel{position:absolute;top:176px;left:210px;width:1500px;height:690px;display:flex;flex-direction:row;border-radius:40px;background:linear-gradient(180deg,rgba(24,24,32,.95),rgba(12,12,18,.97));border:2px solid rgba(255,255,255,.12);box-shadow:0 40px 100px rgba(0,0,0,.7);}' +
+    '#aviso-perfil .pf-prev{width:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:2px solid rgba(255,255,255,.08);}' +
+    '#aviso-perfil .pf-anel{width:276px;height:276px;padding:8px;box-sizing:border-box;border-radius:50%;background:linear-gradient(135deg,#ff4b55,#a50c16);box-shadow:0 0 70px rgba(var(--destaque-rgb),.45);}' +
+    '#aviso-perfil .pf-anel .perfil-avatar{width:260px;height:260px;border:0;box-shadow:none;font-size:120px;}' +
+    '#aviso-perfil .pf-prev-nome{margin-top:28px;max-width:440px;font-size:44px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+    '#aviso-perfil .pf-prev-sub{margin-top:6px;font-size:24px;color:#a8a8b6;}' +
+    '#aviso-perfil .pf-campos{flex:1;padding:40px 56px 0;}' +
+    '#aviso-perfil .pf-rotulo{font-size:24px;font-weight:700;letter-spacing:2px;color:#a8a8b6;text-transform:uppercase;margin:0 0 10px;}' +
+    '#aviso-perfil .pf-campo{display:block;width:100%;height:80px;margin:0;padding:0 28px;box-sizing:border-box;font-size:36px;font-family:var(--fonte);font-weight:700;color:#fff;text-align:left;background:rgba(255,255,255,.07);border:3px solid rgba(255,255,255,.14);border-radius:18px;outline:none;-webkit-transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;}' +
+    '#aviso-perfil .pf-campo.foco{border-color:#fff;background:rgba(255,255,255,.14);box-shadow:0 0 0 6px rgba(var(--destaque-rgb),.5);}' +
+    '#aviso-perfil .pf-troca{display:flex;flex-direction:row;align-items:center;justify-content:space-between;height:84px;margin-top:22px;font-size:30px;}' +
+    '#aviso-perfil .pf-troca small{display:block;margin-top:2px;font-size:21px;font-weight:500;color:#9c9ca8;}' +
+    '#aviso-perfil .pf-chave{position:relative;width:84px;height:44px;flex:none;border-radius:22px;background:rgba(255,255,255,.18);}' +
+    '#aviso-perfil .pf-chave i{position:absolute;top:4px;left:4px;width:36px;height:36px;border-radius:50%;background:#fff;-webkit-transition:left .15s ease;transition:left .15s ease;}' +
+    '#aviso-perfil .pf-chave.on{background:#e50914;}' +
+    '#aviso-perfil .pf-chave.on i{left:44px;}' +
+    '/* grade de avatares (6 por linha): setas andam, OK confirma o avatar em destaque */' +
+    '#aviso-perfil .pf-campo.pf-faixa{display:flex;flex-direction:row;flex-wrap:wrap;width:700px;height:auto;margin-top:6px;padding:6px 8px;border-color:transparent;background:transparent;}' +
+    '#aviso-perfil .pf-campo.pf-faixa.foco{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.05);box-shadow:none;}' +
+    '#aviso-perfil .pf-av{position:relative;width:92px;height:92px;margin:7px 10px;border-radius:50%;overflow:hidden;border:5px solid transparent;box-sizing:border-box;opacity:.65;flex:none;}' +
+    '#aviso-perfil .pf-av img{position:absolute;top:0;left:0;width:100%;height:100%;}' +
+    '#aviso-perfil .pf-av.sel{opacity:1;border-color:#ff4b55;box-shadow:0 0 26px rgba(var(--destaque-rgb),.6);}' +
+    '#aviso-perfil .pf-faixa.foco .pf-av.sel{border-color:#fff;box-shadow:0 0 0 4px rgba(var(--destaque-rgb),.8),0 8px 22px rgba(0,0,0,.6);}' +
+    '#aviso-perfil .pf-msg{height:34px;margin-top:8px;font-size:25px;color:#ff8a92;}' +
+    '/* barra de botões embaixo */' +
+    '#aviso-perfil .pf-barra{position:absolute;top:904px;left:0;right:0;display:flex;flex-direction:row;justify-content:center;align-items:center;}' +
+    '#aviso-perfil .pf-barra .pf-campo{display:block;width:auto;height:76px;margin:0 13px;padding:0 58px;border-radius:999px;font-size:30px;text-align:center;}' +
     '#aviso-perfil .pf-campo.salvar{background:#e50914;background:-webkit-linear-gradient(left,#e50914,#b20710);background:linear-gradient(90deg,#e50914,#b20710);border-color:transparent;}' +
     '#aviso-perfil .pf-campo.salvar.foco{border-color:#fff;background:#ff4b55;}' +
-    '#aviso-perfil .pf-campo.apagar{color:#ff8a92;border-color:rgba(255,138,146,.35);}' +
-    /* faixa com os avatares para escolher: setas andam, OK confirma o avatar em destaque */
-    '#aviso-perfil .pf-campo.pf-faixa{width:1260px;height:118px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);}' +
-    '#aviso-perfil .pf-av{position:relative;width:80px;height:80px;margin:0 7px;border-radius:20%;overflow:hidden;border:4px solid transparent;box-sizing:border-box;opacity:.5;flex:none;' +
-    '-webkit-transition:opacity .15s ease,-webkit-transform .15s ease;transition:opacity .15s ease,transform .15s ease;}' +
-    '#aviso-perfil .pf-av img{position:absolute;top:0;left:0;width:100%;height:100%;}' +
-    '#aviso-perfil .pf-av.sel{opacity:1;border-color:#fff;-webkit-transform:scale(1.2);transform:scale(1.2);box-shadow:0 8px 22px rgba(0,0,0,.6);}' +
-    '#aviso-perfil .pf-faixa.foco .pf-av.sel{box-shadow:0 0 0 4px rgba(var(--destaque-rgb),.8),0 8px 22px rgba(0,0,0,.6);}' +
-    '#aviso-perfil .pf-seta{display:inline-block;width:0;height:0;border-top:11px solid transparent;border-bottom:11px solid transparent;vertical-align:middle;}' +
-    '#aviso-perfil .pf-seta.e{border-right:16px solid currentColor;margin-right:22px;}' +
-    '#aviso-perfil .pf-seta.d{border-left:16px solid currentColor;margin-left:22px;}' +
-    '#aviso-perfil .pf-msg{height:36px;margin-top:6px;font-size:26px;color:#ff8a92;}' +
+    '#aviso-perfil .pf-campo.apagar{margin-left:56px;color:#ff8a92;border-color:rgba(255,138,146,.35);}' +
     /* botão de perfil no canto de cima da Home (ao lado da engrenagem): só o avatar. A seta aparece com o foco, como na Netflix. */
     '.topo-direita .btn-perfil{position:relative;display:inline-flex;align-items:center;justify-content:center;height:66px;margin-right:14px;padding:0 4px 0 6px;box-sizing:border-box;' +
     'background:transparent;border:0;color:#fff;outline:none;}' +
@@ -252,6 +283,24 @@
     fundoTimer = null;
   }
 
+  // Logo VL com "VLTV PLAY" embaixo (o desenho vem do index.html: <use href="#vlx-marca">).
+  function marcaVltv() {
+    var NS = 'http://www.w3.org/2000/svg';
+    var d = el('div', 'pf-marca');
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('aria-hidden', 'true');
+    var uso = document.createElementNS(NS, 'use');
+    uso.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#vlx-marca');
+    uso.setAttribute('href', '#vlx-marca');
+    svg.appendChild(uso);
+    var nome = el('div', 'pf-marca-nome', 'VLTV ');
+    nome.appendChild(el('span', '', 'PLAY'));
+    d.appendChild(svg);
+    d.appendChild(nome);
+    return d;
+  }
+
   function montar() {
     if (caixa) { return; }
     caixa = el('div');
@@ -264,15 +313,28 @@
     caixa.appendChild(fundoA);
     caixa.appendChild(fundoB);
     caixa.appendChild(el('div', 'perfil-veu'));
-    elTitulo = el('h2', '', 'Quem está assistindo?');
+    caixa.appendChild(marcaVltv());
+    // Esquerda: o perfil em foco, grande. Direita: título e lista de perfis.
+    elGrande = el('div', 'pf-esq');
+    elGrandeBox = el('div', 'pf-grande');
+    elGrandeNome = el('div', 'pf-gnome');
+    elGrandeSub = el('div', 'pf-gsub');
+    elGrande.appendChild(elGrandeBox);
+    elGrande.appendChild(elGrandeNome);
+    elGrande.appendChild(elGrandeSub);
+    var dir = el('div', 'pf-dir');
+    dir.appendChild(el('div', 'pf-eyebrow', 'PERFIS'));
+    elTitulo = el('h2', '', 'Escolha seu perfil');
     elLista = el('div', 'perfil-lista');
-    elGerenciar = el('button', 'perfil-gerenciar', 'Gerenciar perfis');
+    elGerenciar = el('button', 'perfil-gerenciar', '✎  Editar perfis');
     elGerenciar.type = 'button';
     elGerenciar.addEventListener('click', alternarGerenciar);
     elSub = el('p', 'aviso-sub');
-    caixa.appendChild(elTitulo);
-    caixa.appendChild(elLista);
-    caixa.appendChild(elGerenciar);
+    dir.appendChild(elTitulo);
+    dir.appendChild(elLista);
+    dir.appendChild(elGerenciar);
+    caixa.appendChild(elGrande);
+    caixa.appendChild(dir);
     caixa.appendChild(elSub);
     document.body.appendChild(caixa);
   }
@@ -308,46 +370,90 @@
     elGerenciar.classList.toggle('foco', foco === 'gerenciar');
     var alvo = foco === 'gerenciar' ? elGerenciar : cartoes[idx];
     if (alvo) { try { alvo.focus({ preventScroll: true }); } catch (e) { alvo.focus(); } }
+    if (foco === 'grade' && cartoes[idx]) { rolarLista(cartoes[idx]); }
+    desenharGrande();
+  }
+
+  // Lista longa (até 8 perfis + "Adicionar"): mantém a linha em foco à vista.
+  function rolarLista(linha) {
+    var t = linha.offsetTop;
+    var h = linha.offsetHeight;
+    if (t - 14 < elLista.scrollTop) { elLista.scrollTop = Math.max(0, t - 14); }
+    else if (t + h + 14 > elLista.scrollTop + elLista.clientHeight) { elLista.scrollTop = t + h + 14 - elLista.clientHeight; }
+  }
+
+  // Painel da esquerda: o perfil em foco, grande (só redesenha quando o perfil em foco muda).
+  var grandeAtual = null;
+  function desenharGrande() {
+    if (!elGrandeBox) { return; }
+    var p = perfis[idx];
+    var chave = (p ? p.id + '|' + p.nome + '|' + (p.kids ? 1 : 0) + '|' + (p.imagem || '') : '+') + '|' + (gerenciando ? 1 : 0);
+    if (chave === grandeAtual) { return; }
+    grandeAtual = chave;
+    while (elGrandeBox.firstChild) { elGrandeBox.removeChild(elGrandeBox.firstChild); }
+    if (p) {
+      elGrandeBox.appendChild(avatar(p, false));
+      elGrandeNome.textContent = p.nome;
+      elGrandeSub.textContent = gerenciando ? 'Aperte OK para editar' : (p.kids ? 'Só conteúdo infantil' : 'Continue de onde parou');
+    } else {
+      elGrandeBox.appendChild(el('div', 'pf-grande-mais', '+'));
+      elGrandeNome.textContent = 'Novo perfil';
+      elGrandeSub.textContent = 'Crie um perfil para outra pessoa';
+    }
+    // reinicia a animação suave de troca
+    elGrandeBox.style.webkitAnimation = 'none';
+    elGrandeBox.style.animation = 'none';
+    void elGrandeBox.offsetWidth;
+    elGrandeBox.style.webkitAnimation = '';
+    elGrandeBox.style.animation = '';
   }
 
   function textoDica() {
     if (gerenciando) { return 'Escolha um perfil para editar. Voltar sai do modo editar.'; }
     return podeFechar()
       ? 'Use as setas e aperte OK. Voltar fecha sem trocar.'
-      : 'Use as setas e aperte OK. Para criar ou editar perfis, use "Gerenciar perfis".';
+      : 'Use as setas e aperte OK. Para criar ou editar perfis, use "Editar perfis".';
   }
 
   function desenhar(selecionado) {
     while (elLista.firstChild) { elLista.removeChild(elLista.firstChild); }
     var atual = VLTV.dados.perfilAtual();
     var sel = 0;
+    elLista.className = 'perfil-lista' + (entrando ? ' entra' : '');
     cartoes = perfis.map(function (p, i) {
       var b = el('button', 'perfil-card');
       b.type = 'button';
-      var av = avatar(p, false);
-      if (gerenciando) { av.appendChild(el('span', 'perfil-lapis', '✎')); }
-      b.appendChild(av);
-      b.appendChild(el('div', 'perfil-nome', p.nome));
-      b.appendChild(el('div', 'perfil-tag', atual && atual.id === p.id ? 'Perfil atual' : ''));
+      b.appendChild(avatar(p, true));
+      var txt = el('div', 'pf-txt');
+      txt.appendChild(el('div', 'perfil-nome', p.nome));
+      txt.appendChild(el('div', 'perfil-tag', atual && atual.id === p.id ? 'Perfil atual' : (p.kids ? 'Infantil' : 'Perfil')));
+      b.appendChild(txt);
+      b.appendChild(el('span', 'pf-dir-seta', gerenciando ? '✎' : '›'));
       b.addEventListener('click', function () { idx = i; foco = 'grade'; ativar(i); });
+      if (entrando) { b.style.webkitAnimationDelay = (i * 60) + 'ms'; b.style.animationDelay = (i * 60) + 'ms'; }
       elLista.appendChild(b);
       if (selecionado ? selecionado === p.id : (atual && atual.id === p.id)) { sel = i; }
       return b;
     });
     if (perfis.length < MAX_PERFIS) {
-      var mais = el('button', 'perfil-card');
+      var mais = el('button', 'perfil-card mais');
       mais.type = 'button';
-      mais.appendChild(el('div', 'perfil-mais', '+'));
-      mais.appendChild(el('div', 'perfil-nome', 'Adicionar'));
-      mais.appendChild(el('div', 'perfil-tag', ''));
+      mais.appendChild(el('div', 'pf-mais-ic', '+'));
+      var tm = el('div', 'pf-txt');
+      tm.appendChild(el('div', 'perfil-nome', 'Novo perfil'));
+      mais.appendChild(tm);
       mais.addEventListener('click', function () { idx = perfis.length; foco = 'grade'; ativar(perfis.length); });
+      if (entrando) { mais.style.webkitAnimationDelay = (perfis.length * 60) + 'ms'; mais.style.animationDelay = (perfis.length * 60) + 'ms'; }
       elLista.appendChild(mais);
       cartoes.push(mais);
     }
+    entrando = false;
     idx = Math.min(sel, cartoes.length - 1);
-    elGerenciar.textContent = gerenciando ? 'Concluído' : 'Gerenciar perfis';
-    elTitulo.textContent = gerenciando ? 'Gerenciar perfis' : 'Quem está assistindo?';
+    elGerenciar.textContent = gerenciando ? '✔  Concluído' : '✎  Editar perfis';
+    elTitulo.textContent = gerenciando ? 'Editar perfis' : 'Escolha seu perfil';
     elSub.textContent = textoDica();
+    grandeAtual = null;
+    elLista.scrollTop = 0;
     marcar();
   }
 
@@ -429,6 +535,7 @@
     fecharForm(true);
     caixa.classList.remove('escondida');
     iniciarFundo();
+    entrando = true;
     desenhar(null);
   }
 
@@ -603,7 +710,9 @@
     var imagemOriginal = novo ? '' : String(p.imagem || '');
     var raiz = el('div', 'perfil-form');
     var tit = el('h3', '', novo ? 'Novo perfil' : 'Editar perfil');
-    var avBox = el('div');
+    var avBox = el('div', 'pf-anel');
+    var prevNome = el('div', 'pf-prev-nome');
+    var prevSub = el('div', 'pf-prev-sub', 'Pré-visualização');
     var campo = document.createElement('input');
     campo.type = 'text';
     campo.className = 'pf-campo';
@@ -615,7 +724,7 @@
     var campos = [campo];
     var btnTipo = null;
     if (novo) {
-      btnTipo = el('button', 'pf-campo');
+      btnTipo = el('button', 'pf-campo pf-troca');
       btnTipo.type = 'button';
       campos.push(btnTipo);
     }
@@ -638,16 +747,19 @@
     var btnSalvar = el('button', 'pf-campo salvar', 'Salvar');
     btnSalvar.type = 'button';
     campos.push(btnSalvar);
+    var btnCancelar = el('button', 'pf-campo', 'Cancelar');
+    btnCancelar.type = 'button';
+    campos.push(btnCancelar);
     var btnApagar = null;
     if (!novo && perfis.length > 1) {
       btnApagar = el('button', 'pf-campo apagar', 'Apagar perfil');
       btnApagar.type = 'button';
       campos.push(btnApagar);
     }
-    var btnCancelar = el('button', 'pf-campo', 'Cancelar');
-    btnCancelar.type = 'button';
-    campos.push(btnCancelar);
+    var barra = [btnSalvar, btnCancelar];   // botões de baixo (setas esquerda/direita andam entre eles)
+    if (btnApagar) { barra.push(btnApagar); }
     var msg = el('div', 'pf-msg');
+    var lblAv = el('div', 'pf-rotulo', 'Avatar');
 
     function imagemEscolhida() {
       return (comAv && !estado.kids) ? idDoAvatar(estado.av) : (novo ? '' : imagemOriginal);
@@ -656,27 +768,51 @@
       while (avBox.firstChild) { avBox.removeChild(avBox.firstChild); }
       var nome = campo.value.trim() || (novo ? '?' : p.nome);
       avBox.appendChild(avatar({ id: novo ? nome : p.id, nome: nome, kids: estado.kids, imagem: imagemEscolhida() }, false));
+      prevNome.textContent = campo.value.trim() || (novo ? 'Novo perfil' : p.nome);
     }
     function atualizarAvatar() {
       thumbs.forEach(function (t, i) { t.classList.toggle('sel', i === estado.av); });
       previa();
     }
     function textoTipo() {
-      if (!btnTipo) { return; }
-      while (btnTipo.firstChild) { btnTipo.removeChild(btnTipo.firstChild); }
-      btnTipo.appendChild(el('span', 'pf-seta e'));
-      btnTipo.appendChild(document.createTextNode('Tipo: ' + (estado.kids ? 'Infantil (só conteúdo infantil)' : 'Normal')));
-      btnTipo.appendChild(el('span', 'pf-seta d'));
+      if (btnTipo) {
+        while (btnTipo.firstChild) { btnTipo.removeChild(btnTipo.firstChild); }
+        var tx = el('span');
+        tx.appendChild(document.createTextNode('Perfil infantil'));
+        tx.appendChild(el('small', '', 'Mostra só conteúdo para crianças'));
+        var ch = el('span', 'pf-chave' + (estado.kids ? ' on' : ''));
+        ch.appendChild(el('i'));
+        btnTipo.appendChild(tx);
+        btnTipo.appendChild(ch);
+      }
       if (faixa) { faixa.style.display = estado.kids ? 'none' : 'flex'; }   // infantil tem avatar fixo
+      lblAv.style.display = estado.kids ? 'none' : 'block';
+      prevSub.textContent = estado.kids ? 'Perfil infantil' : 'Pré-visualização';
     }
 
+    // Painel: pré-visualização à esquerda; nome, tipo e avatares à direita; botões embaixo.
+    var rotNome = el('div', 'pf-rotulo', 'Nome');
+    var painel = el('div', 'pf-painel');
+    var prev = el('div', 'pf-prev');
+    prev.appendChild(avBox);
+    prev.appendChild(prevNome);
+    prev.appendChild(prevSub);
+    var colCampos = el('div', 'pf-campos');
+    colCampos.appendChild(rotNome);
+    colCampos.appendChild(campo);
+    if (btnTipo) { colCampos.appendChild(btnTipo); }
+    if (faixa) { lblAv.style.marginTop = '26px'; colCampos.appendChild(lblAv); colCampos.appendChild(faixa); }
+    colCampos.appendChild(msg);
+    painel.appendChild(prev);
+    painel.appendChild(colCampos);
+    var barraEl = el('div', 'pf-barra');
+    barra.forEach(function (b) { barraEl.appendChild(b); });
     raiz.appendChild(tit);
-    raiz.appendChild(avBox);
-    campos.forEach(function (c) { raiz.appendChild(c); });
-    raiz.appendChild(msg);
+    raiz.appendChild(painel);
+    raiz.appendChild(barraEl);
     caixa.appendChild(raiz);
 
-    form = { raiz: raiz, campos: campos, i: 0, estado: estado, campo: campo, btnTipo: btnTipo, faixa: faixa, btnSalvar: btnSalvar, btnApagar: btnApagar, btnCancelar: btnCancelar,
+    form = { raiz: raiz, campos: campos, barra: barra, i: 0, estado: estado, campo: campo, btnTipo: btnTipo, faixa: faixa, btnSalvar: btnSalvar, btnApagar: btnApagar, btnCancelar: btnCancelar,
       msg: msg, previa: previa, textoTipo: textoTipo, atualizarAvatar: atualizarAvatar, imagemEscolhida: imagemEscolhida, imagemOriginal: imagemOriginal };
     if (faixa && estado.kids) { faixa.style.display = 'none'; }
     atualizarAvatar();
@@ -841,10 +977,33 @@
       }
       return false;
     }
+    // Grade de avatares (6 por linha): cima/baixo andam de linha; na primeira/última linha saem da grade.
+    if ((k === TECLA.CIMA || k === TECLA.BAIXO) && f.campos[f.i] === f.faixa) {
+      var total = VLTV.avatares.lista.length;
+      var novo = f.estado.av + (k === TECLA.CIMA ? -6 : 6);
+      if (novo >= 0 && novo < total) { f.estado.av = novo; f.atualizarAvatar(); return true; }
+      andarForm(k === TECLA.CIMA ? -1 : 1);
+      return true;
+    }
+    // Nos botões de baixo: cima volta para o campo acima da barra; baixo não faz nada (já é a última linha).
+    if (f.barra.indexOf(f.campos[f.i]) >= 0 && (k === TECLA.CIMA || k === TECLA.BAIXO)) {
+      if (k === TECLA.CIMA) {
+        var j = f.campos.indexOf(f.barra[0]) - 1;
+        while (j > 0 && f.campos[j].style.display === 'none') { j--; }
+        if (j >= 0) { f.i = j; marcarForm(); }
+      }
+      return true;
+    }
     if (k === TECLA.CIMA) { andarForm(-1); return true; }
     if (k === TECLA.BAIXO) { andarForm(1); return true; }
     if ((k === TECLA.ESQ || k === TECLA.DIR) && f.campos[f.i] === f.btnTipo) { alternarTipo(); return true; }
     if ((k === TECLA.ESQ || k === TECLA.DIR) && f.campos[f.i] === f.faixa) { mudarAvatar(k === TECLA.ESQ ? -1 : 1); return true; }
+    // Botões de baixo ficam lado a lado: esquerda/direita andam entre eles.
+    if ((k === TECLA.ESQ || k === TECLA.DIR) && f.barra.indexOf(f.campos[f.i]) >= 0) {
+      var pos = f.barra.indexOf(f.campos[f.i]) + (k === TECLA.ESQ ? -1 : 1);
+      if (pos >= 0 && pos < f.barra.length) { f.i = f.campos.indexOf(f.barra[pos]); marcarForm(); }
+      return true;
+    }
     if (k === TECLA.ENTER) { ativarCampoForm(); return true; }
     if (k === TECLA.VOLTAR || k === TECLA.ESC) { fecharForm(false); return true; }
     return true;
@@ -859,9 +1018,12 @@
       if (k === TECLA.CIMA) { foco = 'grade'; marcar(); return true; }
       if (k === TECLA.ENTER) { alternarGerenciar(); return true; }
     } else {
-      if (k === TECLA.ESQ || k === TECLA.CIMA) { if (idx > 0) { idx--; marcar(); } return true; }
-      if (k === TECLA.DIR) { if (idx < cartoes.length - 1) { idx++; marcar(); } return true; }
-      if (k === TECLA.BAIXO) { foco = 'gerenciar'; marcar(); return true; }
+      if (k === TECLA.CIMA || k === TECLA.ESQ) { if (idx > 0) { idx--; marcar(); } return true; }
+      if (k === TECLA.BAIXO || k === TECLA.DIR) {
+        if (idx < cartoes.length - 1) { idx++; marcar(); }
+        else if (k === TECLA.BAIXO) { foco = 'gerenciar'; marcar(); }
+        return true;
+      }
       if (k === TECLA.ENTER) { ativar(idx); return true; }
     }
     if (k === TECLA.VOLTAR || k === TECLA.ESC) {

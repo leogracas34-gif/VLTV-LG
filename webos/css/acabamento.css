@@ -1,0 +1,131 @@
+/* VLTV Play | Acabamento profissional (LG e Samsung)
+   Arquivo carregado por último no index.html. Não mexe em nenhuma lógica: só visual.
+   1) Logo VL igual em todas as telas (carregamento, login, licença, aparelho não compatível) e maior na Home
+   2) Entrada suave (fade) ao trocar de tela, só com opacidade (não usa transform: não atrapalha o vídeo)
+   3) Mensagens de erro e de lista vazia centralizadas, com ícone
+   4) Carregamento com a marca "respirando"
+   5) Botões TV ao vivo / Filmes / Séries com ícone e brilho padronizado */
+
+/* ── 1) Logo VL ─────────────────────────────────────── */
+.logo-vl {
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center;
+  font-size: 40px; font-weight: 800; letter-spacing: 12px;
+  line-height: 1;
+}
+.logo-vl .vl-marca {
+  display: block;
+  -webkit-filter: saturate(1.35) brightness(1.18) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
+  filter: saturate(1.35) brightness(1.18) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
+}
+.logo-vl .vl-nome { margin-top: 18px; padding-left: 12px; color: #fff; }
+.logo-vl .vl-nome span { color: var(--destaque-claro); }
+
+/* Carregamento (primeira tela ao abrir o app): marca grande */
+#tela-carregando .logo-vl { margin-bottom: 44px; font-size: 52px; letter-spacing: 16px; }
+#tela-carregando .logo-vl .vl-marca { width: 420px; height: 273px; }
+#tela-carregando .logo-vl .vl-nome { margin-top: 26px; padding-left: 16px; }
+
+/* Aparelho não compatível e Licença */
+#tela-incompativel .logo-vl { margin-bottom: 36px; }
+#tela-incompativel .logo-vl .vl-marca { width: 240px; height: 156px; }
+#tela-licenca .logo-vl { margin-bottom: 18px; font-size: 34px; letter-spacing: 10px; }
+#tela-licenca .logo-vl .vl-marca { width: 168px; height: 109px; }
+#tela-licenca .logo-vl .vl-nome { margin-top: 12px; padding-left: 10px; }
+
+/* Login: só a marca (a tela é cheia de campos) */
+#tela-login .logo-vl { margin-bottom: 20px; }
+#tela-login .logo-vl .vl-marca { width: 130px; height: 85px; }
+#tela-login .logo-vl .vl-nome { display: none; }
+
+/* Home: marca maior no canto esquerdo (era 72x47) */
+#tela-home .logo-marca { width: 116px; height: 76px; }
+
+/* ── 2) Entrada suave entre telas ───────────────────── */
+/* Só opacidade e só nas telas sem vídeo. TV ao vivo, player, catálogo e detalhes ficam como estão (pesados). */
+@-webkit-keyframes tela-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tela-entra { from { opacity: 0; } to { opacity: 1; } }
+#tela-carregando:not(.escondida),
+#tela-incompativel:not(.escondida),
+#tela-licenca:not(.escondida),
+#tela-login:not(.escondida),
+#tela-home:not(.escondida),
+#tela-listas:not(.escondida),
+#tela-config:not(.escondida) {
+  -webkit-animation: tela-entra 0.22s ease-out;
+  animation: tela-entra 0.22s ease-out;
+}
+.confirma:not(.escondida) {
+  -webkit-animation: tela-entra 0.18s ease-out;
+  animation: tela-entra 0.18s ease-out;
+}
+
+/* ── 3) Erros e lista vazia ─────────────────────────── */
+.lista li.msg {
+  display: block;
+  text-align: center;
+  padding: 150px 40px 24px;
+  font-size: 28px;
+  line-height: 1.45;
+  color: var(--suave);
+  background: no-repeat center 56px;
+  background-size: 64px 64px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239c9ca8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9.5'/><path d='M12 11v5.5'/><circle cx='12' cy='7.8' r='0.6' fill='%239c9ca8'/></svg>");
+}
+/* Erro de login / lista: caixa discreta em vez de texto solto */
+.status.erro:not(:empty) {
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: center; justify-content: center;
+  padding: 10px 28px;
+  background: rgba(255, 138, 146, 0.08);
+  border: 2px solid rgba(255, 138, 146, 0.35);
+  border-radius: 14px;
+}
+.status.ok:not(:empty) {
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: center; justify-content: center;
+  padding: 10px 28px;
+  background: rgba(91, 227, 164, 0.08);
+  border: 2px solid rgba(91, 227, 164, 0.35);
+  border-radius: 14px;
+}
+
+/* ── 4) Carregamento ────────────────────────────────── */
+@-webkit-keyframes marca-respira { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+@keyframes marca-respira { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+#tela-carregando .logo-vl .vl-marca {
+  -webkit-animation: marca-respira 2.4s ease-in-out infinite;
+  animation: marca-respira 2.4s ease-in-out infinite;
+}
+.bolinha {
+  border-width: 4px;
+  box-shadow: 0 0 28px rgba(var(--destaque-rgb), 0.35);
+}
+
+/* ── 5) Home: botões TV ao vivo / Filmes / Séries ───── */
+.tile { position: relative; overflow: hidden; }
+.tile .tile-ic {
+  position: absolute;
+  top: 36px; right: 40px;
+  width: 72px; height: 72px;
+  opacity: 0.92;
+  fill: none; stroke: #fff; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.tile::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.tile-titulo { letter-spacing: 0.3px; }
+.tile-sub { font-size: 28px; }
+/* Com banner na Home os botões são baixos (160px): ícone menor e centralizado na altura */
+.tela-topo.com-banner .tile .tile-ic { top: 44px; width: 72px; height: 72px; right: 36px; }
+.tile:focus .tile-ic,
+.tile:not([disabled]):hover .tile-ic { opacity: 1; }

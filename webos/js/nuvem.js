@@ -325,9 +325,14 @@
   }
 
   function escolherPerfil(p) {
-    if (p.virtual) {   // perfil de fábrica: sobe para a nuvem agora (o celular passa a ver também)
-      var t = agora();
-      salvarPerfis(padroes().map(function (x) { return itemDe(x, t); })).catch(function () { /* tenta de novo na próxima conferência */ });
+    if (p.virtual) {
+      // Perfil de fábrica ainda não está na nuvem. ANTES de subir, confere a nuvem de novo: o celular pode ter acabado de
+      // enviar os perfis dele (ex.: Cíntia e Vinícius), e subir os de fábrica por cima os recriaria nos dois aparelhos.
+      listarPerfis().then(function (lista) {
+        if (lista.length > 0) { aplicarLista(lista); return null; }   // a nuvem já tem perfis de verdade: vale a lista dela
+        var t = agora();
+        return salvarPerfis(padroes().map(function (x) { return itemDe(x, t); }));
+      }).catch(function () { /* sem internet: não sobe nada; a próxima conferência acerta */ });
     }
     VLTV.dados.definirPerfil({ id: p.id, nome: p.nome, imagem: p.imagem || '', kids: p.kids === true });
     ultimaSync = 0;

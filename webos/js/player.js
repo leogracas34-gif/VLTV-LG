@@ -89,6 +89,7 @@
   var cartaoT0 = 0;              // tempo do vídeo (s) em que o cartão apareceu: o enchimento conta a partir daqui
   var creditosRestante = null;   // segundos que faltavam quando os créditos começaram (null = ninguém ensinou)
   var creditosEnviados = false;
+  var corrigirCreditos = false;  // o usuário cancelou o botão neste episódio: ao sair nos créditos, a marcação é corrigida
   var serieChave = 0;
 
   // ── Utilidades ────────────────────────────────────────────────────
@@ -670,6 +671,7 @@
   function iniciarCreditos() {
     creditosRestante = null;
     creditosEnviados = false;
+    corrigirCreditos = false;
     serieChave = 0;
     var item = itens[idx];
     if (!item || item.tipo !== 'series' || !item.serie) { return; }
@@ -682,7 +684,7 @@
     var minha = idPlay;
     var chave = serieChave;
     VLTV.creditos.buscar(dnsAtual(), chave).then(function (seg) {
-      if (seg !== null && minha === idPlay && chave === serieChave) {
+      if (seg !== null && minha === idPlay && chave === serieChave && !VLTV.creditos.ehManual(chave)) {
         creditosRestante = seg;
         VLTV.creditos.gravarLocal(chave, seg);
       }
@@ -716,7 +718,9 @@
   // só vale se faltavam até 10 min E no máximo 15% do episódio. Quem já tem marcação não é alterado.
   function aprenderAoSair() {
     if (!serieChave || creditosEnviados || proximoLancado) { return; }
-    if (creditosRestante !== null) { return; }
+    // Já tem marcação: só é corrigida se o usuário cancelou o botão neste episódio (sinal de que apareceu cedo demais).
+    var corrigindo = corrigirCreditos && creditosRestante !== null;
+    if (creditosRestante !== null && !corrigindo) { return; }
     if (!temProximo()) { return; }
     var d = motor.duracao();
     var t = puloAlvo !== null ? puloAlvo : (motor.tempo());
@@ -724,10 +728,11 @@
     var restante = Math.floor(d - t);
     if (!VLTV.creditos.valido(restante)) { return; }
     if (restante > d * CREDITOS_MAX_PERCENTUAL) { return; }
+    if (corrigindo && restante >= creditosRestante) { return; }   // só corrige para créditos MAIS TARDE que a marcação
 
     creditosEnviados = true;
     creditosRestante = restante;
-    VLTV.creditos.gravarLocal(serieChave, restante);
+    VLTV.creditos.gravarLocal(serieChave, restante, corrigindo);
     VLTV.creditos.enviar(dnsAtual(), serieChave, restante);
   }
 
@@ -775,6 +780,7 @@
   // "Créditos": esconde o cartão para assistir os créditos. O próximo episódio abre sozinho quando este acabar.
   function dispensarCartao() {
     cartaoDispensado = true;
+    corrigirCreditos = true;   // cancelou: se sair quando os créditos começarem, esse ponto passa a valer
     esconderCartao();
   }
 

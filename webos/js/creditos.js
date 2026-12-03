@@ -41,8 +41,19 @@
     } catch (e) { return null; }
   }
 
-  function gravarLocal(serie, seg) {
-    try { window.localStorage.setItem(chaveLocal(serie), String(seg)); } catch (e) { /* ignora */ }
+  // manual = o usuário corrigiu o ponto (cancelou o botão por ter aparecido cedo e saiu quando os créditos começaram).
+  // Marcação manual não é sobrescrita pelo valor da VPS (a mediana dos outros clientes demora a acompanhar).
+  function chaveManual(serie) { return 'vltv_creditos_manual_' + serie; }
+
+  function gravarLocal(serie, seg, manual) {
+    try {
+      window.localStorage.setItem(chaveLocal(serie), String(seg));
+      if (manual) { window.localStorage.setItem(chaveManual(serie), '1'); }
+    } catch (e) { /* ignora */ }
+  }
+
+  function ehManual(serie) {
+    try { return window.localStorage.getItem(chaveManual(serie)) === '1'; } catch (e) { return false; }
   }
 
   // A VPS espera o id da série como número (no Android é Int); o painel às vezes manda texto.
@@ -92,6 +103,7 @@
     valido: valido,
     lerLocal: lerLocal,
     gravarLocal: gravarLocal,
+    ehManual: ehManual,
     buscar: buscar,
     enviar: enviar
   };

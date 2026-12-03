@@ -1434,15 +1434,33 @@ input::placeholder { color: #5f5f6b; }
 }
 .bn-vazio-logo {
   position: absolute;
-  left: 80px;
-  top: 50%;
-  margin-top: -50px;
-  font-size: 84px;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: center; justify-content: center;
+}
+/* Mesmo padrão da tela de carregamento e da proteção de tela: logo VL em cima, "VLTV PLAY" embaixo */
+.bn-vazio-marca {
+  display: block;
+  width: 150px;
+  height: 150px;
+  -webkit-filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+}
+.bn-vazio-nome {
+  margin-top: 20px;
+  padding-left: 8px;
+  font-size: 38px;
   font-weight: 800;
-  letter-spacing: 6px;
+  letter-spacing: 8px;
+  line-height: 1;
   color: rgba(255, 255, 255, 0.92);
 }
-.bn-vazio-logo span { color: var(--destaque-claro); }
+.bn-vazio-nome span { color: var(--destaque-claro); }
 .banner.vazio .bn-vazio { display: block; }
 .banner.vazio .bn-fundo,
 .banner.vazio .bn-grad,
@@ -1607,7 +1625,8 @@ input::placeholder { color: #5f5f6b; }
 
 /* Ligado: o banner de destaques encolhe (1100 + 24 + 676 = 1800, a mesma largura de antes) */
 .tela-topo.com-destaque .banner { width: 1100px; }
-.tela-topo.com-destaque .bn-vazio-logo { left: 50px; font-size: 64px; margin-top: -38px; }
+.tela-topo.com-destaque .bn-vazio-marca { width: 120px; height: 120px; }
+.tela-topo.com-destaque .bn-vazio-nome { font-size: 32px; letter-spacing: 6px; }
 .tela-topo.com-destaque .bn-conteudo { padding: 0 40px 0 50px; }
 .tela-topo.com-destaque .bn-texto { width: 660px; }
 .tela-topo.com-destaque .bn-titulo-caixa { width: 660px; height: 150px; }

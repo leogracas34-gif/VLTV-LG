@@ -17,7 +17,8 @@
   var PRELOAD_PRIMEIRO_MS = 1500;      // 1º destaque: espera até isto pela imagem pronta (com a logo VLTV na tela) antes de mostrar o banner
   var PRELOAD_MAX_MS = 2500;           // espera no máximo isto pelas imagens do próximo destaque; depois troca mesmo assim
   var ESPERA_PRE_RESOLVER_MS = 6000;   // depois que o banner aparece, confere em segundo plano os títulos no seu painel
-  var CHAVE_CACHE = 'vltv_banner_cache2';   // 2: o guardado antigo tinha ids da VPS (abria outra série)
+  var CHAVE_CACHE = 'vltv_banner_cache3';   // 3: guarda um banner POR PERFIL (comum e infantil), assim trocar de perfil já mostra o banner pronto
+  var MAX_GUARDADOS = 6;                    // quantos perfis/contas ficam guardados na TV
 
   function $(id) { return document.getElementById(id); }
 
@@ -445,17 +446,29 @@
   }
 
   // ── Guardado na TV ────────────────────────────────────────────────
-  function lerCache(chave) {
+  function lerTudo() {
     try {
-      var bruto = localStorage.getItem(CHAVE_CACHE);
-      if (!bruto) { return []; }
-      var c = JSON.parse(bruto);
-      return c && c.chave === chave && Array.isArray(c.slides) ? c.slides : [];
-    } catch (e) { return []; }
+      var c = JSON.parse(localStorage.getItem(CHAVE_CACHE) || 'null');
+      return c && c.itens && typeof c.itens === 'object' ? c : { itens: {} };
+    } catch (e) { return { itens: {} }; }
+  }
+
+  function lerCache(chave) {
+    var it = lerTudo().itens[chave];
+    return it && Array.isArray(it.slides) ? it.slides : [];
   }
 
   function gravarCache(chave, lista) {
-    try { localStorage.setItem(CHAVE_CACHE, JSON.stringify({ chave: chave, slides: lista })); } catch (e) { /* ignora */ }
+    try {
+      var c = lerTudo();
+      c.itens[chave] = { t: new Date().getTime(), slides: lista };
+      var chaves = Object.keys(c.itens);
+      if (chaves.length > MAX_GUARDADOS) {      // passou do limite: apaga o mais antigo
+        chaves.sort(function (x, y) { return (c.itens[x].t || 0) - (c.itens[y].t || 0); });
+        delete c.itens[chaves[0]];
+      }
+      localStorage.setItem(CHAVE_CACHE, JSON.stringify(c));
+    } catch (e) { /* ignora */ }
   }
 
   // A lista nova aproveita o que já foi conferido no painel (para não procurar tudo de novo).
@@ -501,12 +514,16 @@
     pendente = null;
     clearInterval(timer);
     timer = null;
-    elBanner.classList.add('vazio');
-    if (onMudou) { onMudou(false); }
 
-    // 1) O que ficou guardado da última vez aparece na hora.
+    // 1) O que ficou guardado deste perfil aparece na hora. Só mostra a tela "VLTV PLAY" (vazia)
+    //    quando não há nada guardado: assim, trocando de perfil, o banner anterior não some para um fundo preto.
     var guardado = lerCache(chave);
-    if (guardado.length > 0) { mostrar(guardado); }
+    if (guardado.length > 0) {
+      mostrar(guardado);
+    } else {
+      elBanner.classList.add('vazio');
+      if (onMudou) { onMudou(false); }
+    }
 
     // 2) A rede busca a lista de hoje. Se já há banner na tela, a lista nova só entra na próxima troca de slide.
     // Top 10 da VPS é do catálogo inteiro: o perfil infantil usa só o que vem das categorias infantis.
@@ -524,7 +541,31 @@
       if (!lista || meu !== idCarga) { return; }
       gravarCache(chave, lista);
       if (slides.length === 0) { mostrar(lista); } else { pendente = lista; }
+      aquecerOutroPerfil(meu, s);
     });
+  }
+
+  // Estando no perfil infantil, deixa guardado também o banner do perfil comum (e as imagens dele já baixadas),
+  // para a primeira troca de volta já aparecer pronta. O contrário (infantil estando no comum) precisa das regras
+  // do perfil infantil, que só valem com ele ligado: esse fica guardado na primeira vez que o perfil infantil é aberto.
+  function aquecerOutroPerfil(meu, sessao) {
+    if (!sessao || !VLTV.parental.ehInfantil() || VLTV.m3u.ativo()) { return; }
+    var chaveComum = sessao.modo + '|' + sessao.dns + '|' + sessao.user + '|' + sessao.m3u;
+    if (lerCache(chaveComum).length > 0) { return; }
+    setTimeout(function () {
+      if (meu !== idCarga) { return; }
+      porVps().then(function (l) {
+        if (meu !== idCarga || l.length < 3) { return; }
+        return Promise.race([
+          Promise.all(l.map(preparar)),
+          new Promise(function (resolve) { setTimeout(resolve, ESPERA_TMDB_MS); })
+        ]).then(function () {
+          if (meu !== idCarga) { return; }
+          gravarCache(chaveComum, l);
+          l.slice(0, 2).forEach(function (x) { preCarregar(x); });   // baixa as imagens dos 2 primeiros para o cache da TV
+        });
+      }).catch(function () { /* ignora */ });
+    }, 8000);
   }
 
   function iniciar() { if (slides.length > 1) { reiniciarTimer(); } }

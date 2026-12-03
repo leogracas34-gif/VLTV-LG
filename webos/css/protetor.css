@@ -72,7 +72,23 @@
   margin-bottom: 19px;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
 }
-.pt-marca-peq span, .pt-marca span { color: var(--destaque-claro, #ff4b55); }
+.pt-marca-nome span { color: var(--destaque-claro, #ff4b55); }
+/* Logo VL em cima e o nome embaixo (o tamanho do texto vem de protetor.js; a logo acompanha em "em") */
+.pt-marca-peq, .pt-marca {
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center;
+  width: -webkit-fit-content; width: fit-content;
+}
+.pt-marca-svg {
+  display: block;
+  width: 2.1em;
+  height: 2.1em;
+  margin-bottom: 0.4em;
+  -webkit-filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
+}
+.pt-marca-nome { padding-left: 0.12em; white-space: nowrap; }
 
 .pt-caixa-logo {
   display: block;          /* altura = a da logo/título: o "VLTV PLAY" fica colado em cima, sem espaço sobrando */

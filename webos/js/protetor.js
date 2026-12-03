@@ -303,11 +303,23 @@
     return e;
   }
 
-  // "VLTV" em branco e "PLAY" na cor de destaque, igual ao logo do app.
+  // Logo "VL" em cima e "VLTV PLAY" embaixo (branco + "PLAY" na cor de destaque), igual às outras telas do app.
   function marcaVltv(classe) {
     var d = criar('div', classe);
-    d.appendChild(document.createTextNode('VLTV '));
-    d.appendChild(criar('span', '', 'PLAY'));
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'pt-marca-svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('aria-hidden', 'true');
+    var uso = document.createElementNS(NS, 'use');
+    uso.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#vlx-marca');
+    uso.setAttribute('href', '#vlx-marca');
+    svg.appendChild(uso);
+    var nome = criar('div', 'pt-marca-nome');
+    nome.appendChild(document.createTextNode('VLTV '));
+    nome.appendChild(criar('span', '', 'PLAY'));
+    d.appendChild(svg);
+    d.appendChild(nome);
     return d;
   }
 

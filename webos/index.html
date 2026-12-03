@@ -22,14 +22,41 @@
   <link rel="stylesheet" href="css/selos.css">
   <link rel="stylesheet" href="css/infantil.css">
   <link rel="stylesheet" href="css/protetor.css">
+  <link rel="stylesheet" href="css/acabamento.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="vlx-gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6727a"/><stop offset="1" stop-color="#7a2830"/></linearGradient>
+    <linearGradient id="vlx-gM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9777e"/><stop offset="1" stop-color="#a84a52"/></linearGradient>
+    <linearGradient id="vlx-gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7757c"/><stop offset="1" stop-color="#9a3d45"/></linearGradient>
+    <linearGradient id="vlx-gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9606a"/><stop offset="1" stop-color="#a8444d"/></linearGradient>
+    <g id="vlx-marca" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M352 198L530 200L490 298Z" fill="#f2adb2"/>
+  <path d="M352 198L490 298L700 525L560 450L470 412Z" fill="#4d0f16"/>
+  <path d="M490 298L530 200L700 525L560 450Z" fill="url(#vlx-gM)"/>
+  <path d="M280 413C420 418 560 455 650 525L714 570L714 862C682 766 598 612 470 496C396 444 340 425 280 413Z" fill="#5d151c"/>
+  <path d="M280 413C420 418 560 455 650 525L714 570L714 720C690 640 620 560 520 482C440 440 350 420 280 413Z" fill="url(#vlx-gS)"/>
+  <path d="M900 198L1078 198L940 288Z" fill="#f2adb2"/>
+  <path d="M900 198L940 288L712 862L714 560Z" fill="url(#vlx-gV)"/>
+  <path d="M940 288L1078 198L712 862Z" fill="#4b0e15"/>
+  <path d="M940 288L712 862" stroke="#e58b92" stroke-width="2" fill="none" opacity=".7"/>
+  <path d="M1000 413L1008 735L935 790L935 530Z" fill="#5a161d"/>
+  <path d="M935 530L868 650L868 790L935 790Z" fill="#7a2229"/>
+  <path d="M868 790L815 862L940 862L940 792Z" fill="#3e0b11"/>
+  <path d="M940 792L1004 727L1316 722L1235 792Z" fill="url(#vlx-gB)"/>
+  <path d="M940 792L1235 792L1313 862L815 862Z" fill="#6a1b22"/>
+  <path d="M1316 722L1320 860L1235 792Z" fill="#3a0a10"/>
+  <path d="M940 288L712 862" stroke="#f3b3b8" stroke-width="2.5" fill="none" opacity=".55"/>
+  <path d="M1004 727L1316 722" stroke="#f3b3b8" stroke-width="2.5" fill="none" opacity=".6"/>
+  <path d="M935 530L935 790" stroke="#d9777e" stroke-width="2.5" fill="none" opacity=".6"/>
+  </g>
+  </defs></svg>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><mask id="av-mascara-amei" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="26"><rect x="0" y="0" width="36" height="26" fill="#fff"/><path transform="translate(0,3)" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round"/></mask></defs></svg>
   <div id="app">
 
     <!-- Tela de carregamento inicial -->
     <section id="tela-carregando" class="tela">
-      <div class="logo">VLTV <span>PLAY</span></div>
+      <div class="logo logo-vl" role="img" aria-label="VLTV Play"><svg class="vl-marca" viewBox="270 185 1060 690" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg><span class="vl-nome">VLTV <span>PLAY</span></span></div>
       <div id="carregando-bolinha" class="bolinha"></div>
       <p id="carregando-msg" class="msg-suave">Iniciando...</p>
       <p id="carregando-dica" class="msg-suave"></p>
@@ -37,14 +64,14 @@
 
     <!-- Tela de aparelho não compatível -->
     <section id="tela-incompativel" class="tela escondida">
-      <div class="logo">VLTV <span>PLAY</span></div>
+      <div class="logo logo-vl" role="img" aria-label="VLTV Play"><svg class="vl-marca" viewBox="270 185 1060 690" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg><span class="vl-nome">VLTV <span>PLAY</span></span></div>
       <h1>Aparelho não compatível</h1>
       <p id="incompativel-msg" class="msg-suave"></p>
     </section>
 
     <!-- Tela de licença: teste vencido, bloqueio ou sem conexão -->
     <section id="tela-licenca" class="tela escondida">
-      <div class="logo">VLTV <span>PLAY</span></div>
+      <div class="logo logo-vl" role="img" aria-label="VLTV Play"><svg class="vl-marca" viewBox="270 185 1060 690" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg><span class="vl-nome">VLTV <span>PLAY</span></span></div>
       <h1 id="lic-titulo">Ative o seu VLTV Play</h1>
       <p id="lic-msg" class="msg-suave"></p>
       <div id="lic-codigo-box" class="lic-codigo-box">
@@ -59,7 +86,7 @@
 
     <!-- Tela de login -->
     <section id="tela-login" class="tela escondida">
-      <div class="logo">VLTV <span>PLAY</span></div>
+      <div class="logo logo-vl" role="img" aria-label="VLTV Play"><svg class="vl-marca" viewBox="270 185 1060 690" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg><span class="vl-nome">VLTV <span>PLAY</span></span></div>
       <div id="login-licenca" class="login-licenca"></div>
 
       <div class="abas">
@@ -191,14 +218,17 @@
 
       <nav class="tiles">
         <button id="tile-live" type="button" class="tile">
+          <svg class="tile-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
           <span class="tile-titulo">TV ao vivo</span>
           <span class="tile-sub" data-sub="Canais e programação">Canais e programação</span>
         </button>
         <button id="tile-filmes" type="button" class="tile">
+          <svg class="tile-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.4"/><path d="M10 9l5 3-5 3z"/></svg>
           <span class="tile-titulo">Filmes</span>
           <span class="tile-sub" data-sub="Catálogo de filmes">Catálogo de filmes</span>
         </button>
         <button id="tile-series" type="button" class="tile">
+          <svg class="tile-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="14" height="10" rx="1.8"/><path d="M4 8v10.5a1.8 1.8 0 0 0 1.8 1.8H17"/><path d="M12 6.5l3 2-3 2z"/></svg>
           <span class="tile-titulo">Séries</span>
           <span class="tile-sub" data-sub="Temporadas e episódios">Temporadas e episódios</span>
         </button>

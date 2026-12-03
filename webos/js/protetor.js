@@ -30,7 +30,7 @@
   var DIAS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   // Telas em que a proteção pode aparecer (id da <section>). O player só vale com o vídeo pausado.
-  var TELAS_VALIDAS = ['tela-home', 'tela-catalogo', 'tela-detalhes', 'tela-config', 'tela-listas', 'tela-player'];
+  var TELAS_VALIDAS = ['tela-home', 'tela-catalogo', 'tela-detalhes', 'tela-config', 'tela-listas', 'tela-player', 'tela-login', 'tela-licenca'];
 
   function cfg() { return (window.VLTV && VLTV.config) || {}; }
   function agora() { return new Date().getTime(); }
@@ -520,7 +520,11 @@
   }
 
   // true = a TV está num lugar onde a proteção de tela pode aparecer
+  // A tela "Quem está assistindo?" (e a edição de perfil) também vale, qualquer que seja a tela que estiver por baixo.
+  function perfilAberto() { return !!(window.VLTV && VLTV.perfil && VLTV.perfil.telaAberta && VLTV.perfil.telaAberta()); }
+
   function lugarValido() {
+    if (perfilAberto()) { return !janelaAberta(); }
     var id = telaVisivel();
     if (TELAS_VALIDAS.indexOf(id) < 0) { return false; }
     if (janelaAberta()) { return false; }
@@ -535,7 +539,7 @@
     if (segundos() === 0 || !chave()) { return; }
     if (ativo) {
       // Apareceu aviso (sono, lembrete, senha) ou a TV saiu do lugar (ex.: lembrete mudou o canal): fecha.
-      if (janelaAberta() || TELAS_VALIDAS.indexOf(telaVisivel()) < 0) { fechar(); }
+      if (janelaAberta() || (TELAS_VALIDAS.indexOf(telaVisivel()) < 0 && !perfilAberto())) { fechar(); }
       return;
     }
     if (!lugarValido()) { ultima = agora(); return; }      // o relógio só conta nos lugares onde a proteção pode aparecer
@@ -582,5 +586,22 @@
   carregarGuardada();
   setInterval(tique, 2000);
 
-  VLTV.protetor = { aberto: function () { return ativo; }, fechar: fechar };
+  // Capas para o fundo da tela de perfil: usa a lista do protetor se já existe; senão faz 1 pedido leve ao TMDB (em alta na semana).
+  var capasMem = null;
+  function capasRapidas(cb) {
+    if (lista.length >= MIN_ITENS) {
+      var u = lista.map(function (i) { return i.fundo; }).filter(function (x) { return !!x; });
+      if (u.length) { cb(u); return; }
+    }
+    if (capasMem && capasMem.length) { cb(capasMem); return; }
+    if (!chave()) { cb([]); return; }
+    pegarJson('/trending/all/week').then(function (j) {
+      var urls = ((j && j.results) || []).filter(function (r) { return r && r.backdrop_path; }).slice(0, 14).map(function (r) { return enderecoFundo(r.backdrop_path); });
+      capasMem = urls;
+      cb(urls);
+    }).catch(function () { cb([]); });
+    if (precisaAtualizar() && !montando) { setTimeout(function () { montar(); }, 6000); }   // a lista completa do protetor monta por trás
+  }
+
+  VLTV.protetor = { aberto: function () { return ativo; }, fechar: fechar, capasRapidas: capasRapidas };
 })();

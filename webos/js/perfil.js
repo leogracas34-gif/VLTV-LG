@@ -875,7 +875,6 @@
     var m = String((e && e.message) || '');
     if (m === 'existe') { return 'Já existe um perfil com esse nome.'; }
     if (m === 'nome') { return 'Digite um nome para o perfil.'; }
-    if (m === 'http 401' || m === 'http 429' || m === 'sem login') { return 'Não foi possível confirmar o seu login agora. Tente de novo em instantes.'; }
     return 'Sem conexão com o servidor. Tente de novo.';
   }
 

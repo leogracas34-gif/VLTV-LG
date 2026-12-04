@@ -46,6 +46,12 @@
     return null;
   }
 
+  // Código de parceiro no formato da VPS (maiúsculo, só letras e números). Quem digitou minúsculo, com traço ou espaço
+  // fazia a nuvem recusar a conta e o botão de perfil nunca aparecia.
+  function codigoLimpo(codigo) {
+    return String(codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
   function ativo() { return !!cred(); }
 
   function perfil() { return VLTV.dados.perfilAtual(); }
@@ -54,7 +60,7 @@
     var c = cred();
     if (!c) { return Promise.reject(new Error('sem login')); }
     var corpo = { user: c.user, pass: c.pass };
-    if (c.modo === 'parceiro') { corpo.parceiro = c.codigo; }
+    if (c.modo === 'parceiro') { corpo.parceiro = codigoLimpo(c.codigo); }   // sempre MAIÚSCULO e sem traço/espaço, igual ao que a VPS guarda
     for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) { corpo[k] = extra[k]; } }
     return VLTV.http.fetchComTimeout(VLTV.dns.gateway() + rota, TIMEOUT_MS, {
       method: 'POST',
@@ -384,6 +390,12 @@
       aplicarLista(lista);
     }, function () {
       conferindo = false;   // sem internet ou servidor fora: a próxima conferência tenta de novo
+      // Nuvem não respondeu e ainda não há perfil nem lista guardada (1º acesso desta conta): mostra os perfis de fábrica
+      // para o botão de perfil aparecer mesmo assim. Quando a nuvem voltar, a lista dela corrige o que mudou.
+      if (!perfil() && listaGuardada().length === 0 && VLTV.dados.perfilAtual() === null && !emVideo()) {
+        var t = document.getElementById('tela-home');
+        if (!t || !t.classList.contains('escondida')) { escolherOuPerguntar([]); }
+      }
     });
   }
 
@@ -399,7 +411,15 @@
 
   // Ao entrar na Home: se já tem perfil, sincroniza; se não, mostra já a lista guardada (se houver) e confere a nuvem.
   function aoEntrarNaHome() {
-    if (!ativo()) { agendarConferencia(); return; }
+    if (!ativo()) {
+      // Logado (usuário ou código de parceiro) mas a nuvem não está disponível agora (VPS demorou, recusou ou está em pausa):
+      // a tela de perfil abre do mesmo jeito, com "Meu perfil" e "Infantil". A lista da nuvem corrige quando voltar.
+      var s = VLTV.sessao.ler();
+      var logado = !!(s && s.user && s.pass && (s.modo === 'usuario' || (s.modo === 'parceiro' && s.codigo)));
+      if (logado && !perfil() && listaGuardada().length === 0 && !emVideo()) { escolherOuPerguntar([]); }
+      agendarConferencia();
+      return;
+    }
     if (perfil()) {
       sincronizar(false);
     } else {

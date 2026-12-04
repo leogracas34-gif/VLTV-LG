@@ -432,7 +432,7 @@
     };
     if (ctx.modo === 'xtream' && ehCodigoParceiro(ctx.servidor)) {
       ctx.modo = 'parceiro';
-      ctx.codigo = ctx.servidor;
+      ctx.codigo = VLTV.parceiro.limpar(ctx.servidor);   // maiúsculo e sem traço/espaço: é assim que a VPS e a nuvem de perfis reconhecem
       ctx.servidor = '';
     }
     return ctx;

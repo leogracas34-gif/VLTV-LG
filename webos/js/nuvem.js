@@ -16,6 +16,7 @@
   var INTERVALO_MIN_MS = 15000;     // não busca na nuvem mais que 1x a cada 15 s
   var SEMENTE_MAX = 400;            // limite do gateway por envio
   var TIMEOUT_MS = 15000;
+  var TIMEOUT_MANUAL_MS = 25000;    // criar/editar/apagar perfil: espera mais (a 1ª conferência no painel do parceiro pode levar uns 7 s)
 
   var pendentes = {};               // chave -> { rota, item } (o mais novo de cada item vence)
   var timer = null;
@@ -25,6 +26,7 @@
   var aoMudarCb = null;
   var pausadoAte = 0;               // a VPS recusou o login: não insiste por um tempo (cada recusa conta como "login errado" do IP)
   var PAUSA_RECUSA_MS = 30 * 60 * 1000;
+  var PAUSA_PARCEIRO_MS = 2 * 60 * 1000;   // código de parceiro: o 401 costuma ser o painel do parceiro lento (não senha errada), então a pausa é curta
   var CONFERE_SEM_PERFIL_MS = 20000;    // enquanto nenhum perfil foi escolhido: confere a lista de perfis a cada 20 s
   var CONFERE_COM_PERFIL_MS = 120000;   // com perfil escolhido: a cada 2 min (pega perfil apagado ou renomeado no celular)
   var conferindo = false;
@@ -38,8 +40,8 @@
     return s || 'padrao';
   }
 
-  function cred() {
-    if (new Date().getTime() < pausadoAte) { return null; }
+  function cred(ignorarPausa) {
+    if (!ignorarPausa && new Date().getTime() < pausadoAte) { return null; }
     var s = VLTV.sessao.ler();
     if (!s || !s.user || !s.pass) { return null; }
     if (s.modo === 'usuario' || (s.modo === 'parceiro' && s.codigo)) { return s; }
@@ -56,24 +58,27 @@
 
   function perfil() { return VLTV.dados.perfilAtual(); }
 
-  function post(rota, extra) {
-    var c = cred();
+  function post(rota, extra, ignorarPausa) {
+    var c = cred(ignorarPausa);
     if (!c) { return Promise.reject(new Error('sem login')); }
     var corpo = { user: c.user, pass: c.pass };
     if (c.modo === 'parceiro') { corpo.parceiro = codigoLimpo(c.codigo); }   // sempre MAIÚSCULO e sem traço/espaço, igual ao que a VPS guarda
     for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) { corpo[k] = extra[k]; } }
-    return VLTV.http.fetchComTimeout(VLTV.dns.gateway() + rota, TIMEOUT_MS, {
+    return VLTV.http.fetchComTimeout(VLTV.dns.gateway() + rota, ignorarPausa ? TIMEOUT_MANUAL_MS : TIMEOUT_MS, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(corpo)
     }).then(function (r) {
       if (!r.ok) {
-        if (r.status === 401 || r.status === 429) { pausadoAte = new Date().getTime() + PAUSA_RECUSA_MS; }
+        if (r.status === 401 || r.status === 429) {
+          pausadoAte = new Date().getTime() + ((c.modo === 'parceiro' && r.status === 401) ? PAUSA_PARCEIRO_MS : PAUSA_RECUSA_MS);
+        }
         throw new Error('http ' + r.status);
       }
       return r.json();
     }).then(function (j) {
       if (!j || j.ok !== true) { throw new Error('resposta'); }
+      if (ignorarPausa) { pausadoAte = 0; }   // deu certo: a pausa de uma recusa antiga não vale mais
       return j;
     });
   }
@@ -228,8 +233,8 @@
   }
 
   // Perfis que o celular (Android) ou esta TV subiram para a nuvem.
-  function listarPerfis() {
-    return post('/conta/perfis', {}).then(function (r) {
+  function listarPerfis(manual) {
+    return post('/conta/perfis', {}, manual === true).then(function (r) {
       var lista = limparLista(r.perfis);
       guardarLista(lista);
       return lista;
@@ -263,7 +268,7 @@
   }
 
   function salvarPerfis(itens) {
-    return post('/conta/perfis', { perfis: itens }).then(function (r) {
+    return post('/conta/perfis', { perfis: itens }, true).then(function (r) {
       var lista = limparLista(r.perfis);
       guardarLista(lista);
       return lista;
@@ -277,7 +282,7 @@
     nome = nomeValido(nome);
     if (!nome) { return Promise.reject(new Error('nome')); }
     var id = perfilId(nome);
-    return listarPerfis().then(function (lista) {
+    return listarPerfis(true).then(function (lista) {
       if (lista.some(function (p) { return p.id === id; })) { throw new Error('existe'); }
       var t = agora();
       var novo = { id: id, nome: nome, imagem: kids ? AVATAR_KIDS : (imagem || AVATAR_NORMAL), kids: !!kids };
@@ -292,7 +297,7 @@
     if (!novoNome) { return Promise.reject(new Error('nome')); }
     var novoId = perfilId(novoNome);
     var imagem = (novaImagem !== undefined && p.kids !== true) ? novaImagem : p.imagem;
-    return listarPerfis().then(function (lista) {
+    return listarPerfis(true).then(function (lista) {
       var t = agora();
       var itens;
       if (novoId === p.id) {
@@ -319,7 +324,7 @@
   }
 
   function apagarPerfil(p) {
-    return listarPerfis().then(function (lista) {
+    return listarPerfis(true).then(function (lista) {
       var t = agora();
       return salvarPerfis(comPadroes(lista, [{ id: p.id, nome: '', removido: true, atualizado: t }], t)).then(function (nova) {
         var atual = perfil();
@@ -425,6 +430,10 @@
     } else {
       var guardada = listaGuardada();
       if (guardada.length > 1 && VLTV.perfil && !VLTV.perfil.aberto() && !emVideo()) { VLTV.perfil.abrir(guardada, false); }
+      // Código de parceiro, 1º acesso (nada guardado na TV): a conferência no painel do parceiro demora alguns segundos.
+      // Não espera: abre já com "Meu perfil" e "Infantil", igual ao login com usuário. A lista da nuvem corrige quando chegar.
+      var sp = VLTV.sessao.ler();
+      if (sp && sp.modo === 'parceiro' && guardada.length === 0 && !emVideo()) { escolherOuPerguntar([]); }
     }
     conferirPerfis();
     agendarConferencia();

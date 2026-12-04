@@ -1183,8 +1183,8 @@
     }, fim);
   }
   setInterval(vigiarLicenca, VIGIA_MS);
-  // Parado na Home: a cada minuto confere o painel (destaque da semana ligado/desligado, campanha, cores).
-  setInterval(function () { if (telaAtual === 'home') { VLTV.licenca.aplicarVisual(); } }, 60000);
+  // Parado na Home: a cada 5 segundos confere o painel (destaque da semana ligado/desligado, campanha, cores).
+  setInterval(function () { if (telaAtual === 'home') { VLTV.licenca.aplicarVisual(); } }, 5000);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { vigiarLicenca(); }
   });

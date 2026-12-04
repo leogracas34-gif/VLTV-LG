@@ -213,9 +213,9 @@
   // ── Visual remoto (cores, logo, campanha) ──
   var ultimoVisual = 0;
   function aplicarVisual() {
-    // No máximo uma consulta a cada 40 s (a Home chama sempre que você volta para ela); no intervalo, só reconfere o destaque.
+    // No máximo uma consulta a cada 3 s (a Home chama sempre que você volta para ela); no intervalo, só reconfere o destaque.
     var agora = new Date().getTime();
-    if (agora - ultimoVisual < 40000) { if (VLTV.destaque) { VLTV.destaque.atualizar(); } return; }
+    if (agora - ultimoVisual < 3000) { if (VLTV.destaque) { VLTV.destaque.atualizar(); } return; }
     ultimoVisual = agora;
     // "?_=" evita pegar uma resposta velha guardada pela TV (o servidor deixa guardar por 5 minutos):
     // sem isso, um destaque desligado no painel continuava ligado.

@@ -42,7 +42,7 @@
     if (new Date().getTime() < pausadoAte) { return null; }
     var s = VLTV.sessao.ler();
     if (!s || !s.user || !s.pass) { return null; }
-    if (s.modo === 'usuario' || (s.modo === 'parceiro' && s.codigo)) { return s; }
+    if (s.modo === 'usuario') { return s; }   // código de parceiro não usa perfis nem nuvem
     return null;
   }
 
@@ -194,7 +194,7 @@
   // e a lista nova da nuvem chega por trás e corrige o que mudou.
   function contaUsuario() {
     var s = VLTV.sessao.ler();
-    return (s && (s.modo === 'usuario' || (s.modo === 'parceiro' && s.codigo)) && s.user) ? s.user : '';
+    return (s && s.modo === 'usuario' && s.user) ? s.user : '';
   }
 
   function listaGuardada() {
@@ -415,7 +415,7 @@
       // Logado (usuário ou código de parceiro) mas a nuvem não está disponível agora (VPS demorou, recusou ou está em pausa):
       // a tela de perfil abre do mesmo jeito, com "Meu perfil" e "Infantil". A lista da nuvem corrige quando voltar.
       var s = VLTV.sessao.ler();
-      var logado = !!(s && s.user && s.pass && (s.modo === 'usuario' || (s.modo === 'parceiro' && s.codigo)));
+      var logado = !!(s && s.user && s.pass && s.modo === 'usuario');
       if (logado && !perfil() && listaGuardada().length === 0 && !emVideo()) { escolherOuPerguntar([]); }
       agendarConferencia();
       return;

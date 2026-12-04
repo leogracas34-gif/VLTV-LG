@@ -73,6 +73,7 @@ window.VLTV = window.VLTV || {};
     'Usar outra lista': 'Use another list',
     'Usuário': 'User',
     'Lista M3U': 'M3U list',
+    'Xtream  •  código de parceiro': 'Xtream  •  partner code',
     'Servidor ou código de parceiro': 'Server or partner code',
     'http://servidor.com:8080  ou  código': 'http://server.com:8080  or  code',
     'Senha': 'Password',

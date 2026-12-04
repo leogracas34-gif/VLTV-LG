@@ -89,6 +89,13 @@
   // Botão de perfil da Home: só o avatar (o nome aparece na tela de perfis). A seta aparece quando o controle está em cima.
   // Só aparece em conta do VLTV Play com perfil escolhido.
   function atualizarBotaoPerfil() {
+    // Acesso com código de parceiro: sem perfis. O botão nunca aparece e o visual infantil não fica ligado.
+    var sessaoAtual = VLTV.sessao.ler();
+    if (sessaoAtual && sessaoAtual.modo === 'parceiro') {
+      document.documentElement.removeAttribute('data-infantil');
+      btnPerfil.classList.add('escondida');
+      return;
+    }
     aplicarVisualInfantil();
     var p = VLTV.dados.perfilAtual();
     btnPerfil.classList.toggle('escondida', !p);

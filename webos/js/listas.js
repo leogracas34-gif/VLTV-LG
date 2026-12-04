@@ -94,7 +94,7 @@
       return { titulo: fim && fim !== h ? h + ' / ' + fim : h, tipo: 'Lista M3U  •  link: ' + e.m3u };
     }
     if (e.modo === 'parceiro') {
-      return { titulo: e.user + (e.parceiro ? '  •  ' + e.parceiro : ''), tipo: 'Xtream  •  código de parceiro: ' + String(e.codigo || '').toUpperCase() };
+      return { titulo: e.user + (e.parceiro ? '  •  ' + e.parceiro : ''), tipo: 'Xtream  •  código de parceiro' };
     }
     if (e.modo === 'xtream') {
       return { titulo: e.user + '  •  ' + host(e.dns), tipo: 'Xtream  •  DNS: ' + e.dns };

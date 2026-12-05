@@ -983,7 +983,7 @@
     try {
       if (VLTV.config && VLTV.config.PREPARO_CATALOGO === false) { return; }
       var s = VLTV.sessao.ler();
-      var dono = s ? (s.modo + '|' + s.dns + '|' + s.user + '|' + (s.m3u || '')) : '';
+      var dono = s ? (s.modo + '|' + VLTV.sessao.chaveConta(s) + '|' + s.user + '|' + (s.m3u || '')) : '';
       if (!dono || dono === preparadoPara || VLTV.m3u.ativo()) { return; }   // lista M3U já está na memória
       preparadoPara = dono;
       var pedidos = [];

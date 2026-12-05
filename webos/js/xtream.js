@@ -51,6 +51,15 @@
       guardar(CH_ABA, d.modo);
       if (d.modo !== 'usuario') { guardar(CH_PAINEL, ''); }
     },
+    // Identificação da conta para as listas guardadas na TV (categorias, filmes, séries, canais, pesquisa).
+    // Código de parceiro: o login testa todos os servidores do parceiro ao mesmo tempo e fica com o PRIMEIRO que responde,
+    // então o endereço pode mudar de uma abertura para outra. Se o endereço entrasse na chave, o app acharia que é outra
+    // conta e baixaria tudo de novo ("Carregando categorias..."). Por isso, no parceiro a chave é o código, não o endereço.
+    chaveConta: function (s) {
+      s = s || sessao.ler();
+      if (!s) { return ''; }
+      return s.modo === 'parceiro' && s.codigo ? 'parceiro:' + s.codigo : (s.dns || '');
+    },
     // Nome que o app manda para o backend da VPS (Top 10, créditos): no VLTV Play é um código
     // neutro do painel ("painel:ID"), nunca o DNS real.
     dominio: function () {

@@ -24,7 +24,7 @@
   function dono() {
     var s = VLTV.sessao.ler();
     if (!s || s.modo === 'm3u') { return null; }
-    return (s.dns || '') + '|' + (s.user || '');
+    return VLTV.sessao.chaveConta(s) + '|' + (s.user || '');
   }
 
   // Compara duas listas sem transformar a lista inteira em texto (isso travava a TV por mais de 1 s em listas grandes).

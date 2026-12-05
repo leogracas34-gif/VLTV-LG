@@ -84,6 +84,7 @@
         try { j = JSON.parse(texto); } catch (e) { return; }
         var atual = VLTV.sessao.ler();
         if (!j || j.ok !== true || !j.painel || !atual || atual.user !== s.user || atual.painel !== s.painel) { return; }
+        if (String(j.painel) === 'parceiro') { return; }   // login ligado a código de parceiro: a VPS não tem "lâmina", não é migração
         if (String(j.painel) !== s.painel) { trocar(); }
       }, function () { ocupado = false; });
   }

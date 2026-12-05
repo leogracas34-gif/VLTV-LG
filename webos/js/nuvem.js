@@ -42,7 +42,7 @@
     if (new Date().getTime() < pausadoAte) { return null; }
     var s = VLTV.sessao.ler();
     if (!s || !s.user || !s.pass) { return null; }
-    if (s.modo === 'usuario') { return s; }   // código de parceiro não usa perfis nem nuvem
+    if (s.modo === 'usuario' || (s.modo === 'parceiro' && s.codigo)) { return s; }
     return null;
   }
 
@@ -53,6 +53,12 @@
   }
 
   function ativo() { return !!cred(); }
+
+  // Código de parceiro: sincroniza progresso e favoritos (perfil fixo), mas nunca mostra nem busca lista de perfis.
+  function ehParceiro() {
+    var s = VLTV.sessao.ler();
+    return !!(s && s.modo === 'parceiro');
+  }
 
   function perfil() { return VLTV.dados.perfilAtual(); }
 
@@ -383,7 +389,7 @@
   }
 
   function conferirPerfis() {
-    if (conferindo || !cred()) { return Promise.resolve(); }
+    if (conferindo || !cred() || ehParceiro()) { return Promise.resolve(); }
     conferindo = true;
     return listarPerfis().then(function (lista) {
       conferindo = false;
@@ -402,7 +408,7 @@
   // Confere de tempos em tempos. Antes só conferia ao abrir a Home: se a internet da TV ainda não tinha voltado, ou o celular
   // ainda não tinha enviado os perfis, nada aparecia até sair e voltar à Home.
   function agendarConferencia() {
-    if (timerConfere) { return; }
+    if (timerConfere || ehParceiro()) { return; }
     timerConfere = setTimeout(function () {
       timerConfere = null;
       conferirPerfis().then(agendarConferencia);
@@ -411,6 +417,7 @@
 
   // Ao entrar na Home: se já tem perfil, sincroniza; se não, mostra já a lista guardada (se houver) e confere a nuvem.
   function aoEntrarNaHome() {
+    if (ehParceiro()) { if (ativo()) { sincronizar(false); } return; }   // parceiro: sem perfis, só progresso e favoritos
     if (!ativo()) {
       // Logado (usuário ou código de parceiro) mas a nuvem não está disponível agora (VPS demorou, recusou ou está em pausa):
       // a tela de perfil abre do mesmo jeito, com "Meu perfil" e "Infantil". A lista da nuvem corrige quando voltar.

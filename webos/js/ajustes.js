@@ -597,7 +597,11 @@
     // "Perfil" só aparece em conta do VLTV Play (é onde existe sincronização com o celular).
     ITENS = ITENS_BASE.filter(function (it) {
       if (it.id === 'tema' && VLTV.parental.ehInfantil()) { return false; }   // perfil infantil tem visual próprio: sem escolha de tema
-      return it.id !== 'perfil' || (VLTV.nuvem && VLTV.nuvem.ativo());
+      if (it.id === 'perfil') {   // parceiro não tem perfil
+        var sp = VLTV.sessao.ler();
+        return !!(VLTV.nuvem && VLTV.nuvem.ativo()) && !(sp && sp.modo === 'parceiro');
+      }
+      return true;
     });
     acoes = callbacks;
     idx = 0;

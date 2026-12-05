@@ -17,10 +17,19 @@
   // separados por perfil (chave usuário + perfil), igual ao app do celular. Sem perfil, tudo como sempre foi (só por usuário).
   var perfilMemo = { u: null, v: null };
 
+  // Código de parceiro não tem tela de perfil: usa sempre um perfil fixo e invisível ("Meu perfil"). Assim a TV e o celular
+  // com o mesmo código + usuário + senha guardam e recebem o mesmo "continuar assistindo" e os mesmos favoritos.
+  var PERFIL_PARCEIRO = { id: 'meu-perfil', nome: 'Meu perfil', imagem: '', kids: false };
+  var migrouParceiro = '';
+
   function perfilAtual() {
     var s = VLTV.sessao.ler();
     if (!s || (s.modo !== 'usuario' && s.modo !== 'parceiro')) { return null; }
     var u = usuario();
+    if (s.modo === 'parceiro') {
+      if (migrouParceiro !== u) { migrouParceiro = u; migrarLegado(u, PERFIL_PARCEIRO.id); }   // o histórico de antes passa para o perfil fixo
+      return PERFIL_PARCEIRO;
+    }
     if (perfilMemo.u === u) { return perfilMemo.v; }
     var v = null;
     try { v = JSON.parse(window.localStorage.getItem('vltv_perfil_' + u) || 'null'); } catch (e) { v = null; }

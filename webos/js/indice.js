@@ -280,7 +280,11 @@
     var url = s.dns + '/player_api.php?username=' + encodeURIComponent(s.user) + '&password=' + encodeURIComponent(s.pass) +
       '&action=vltv_indice&tipo=' + tipo + (versao ? '&v=' + encodeURIComponent(versao) : '');
     return VLTV.http.fetchComTimeout(url, TEMPO_DOWNLOAD_MS).then(function (r) {
-      if (!r.ok) { return { estado: r.status === 404 ? 'antigo' : 'erro' }; }
+      if (!r.ok) {
+        // 404 = a VPS não tem índice (gateway antigo, ou login vinculado a parceiro que ainda não teve o índice enviado).
+        if (r.status === 404) { e.semIndiceVps = true; }
+        return { estado: r.status === 404 ? 'antigo' : 'erro' };
+      }
       return lerJson(r, quieto);
     }).then(function (j) {
       if (j && j.estado) { return j; }
@@ -394,12 +398,63 @@
         return;
       }
       e.completo = true;
+      enviarParaVps(tipo, e);
       if (e.ouvinte) { e.ouvinte(e.total, e.total); }
     }, function () {
       e.promessa = null;        // falhou: da próxima vez tenta de novo
       if (e.ouvinte) { e.ouvinte(-1, e.total); }
     });
     return e.promessa;
+  }
+
+  // ── Login vinculado a parceiro: a TV envia o índice para a VPS ───
+  // A VPS não alcança o painel do parceiro, então não monta o índice sozinha. A primeira TV que entra monta por
+  // categorias (acima) e ENVIA o resultado; daí em diante a pesquisa abre pronta em todas as telas (LG, Samsung, Roku).
+  // Só acontece quando a VPS respondeu 404 ao pedir o índice (semIndiceVps) e nunca no perfil infantil.
+  // Cada título vai como uma linha [id, ...CAMPOS_ENVIO] (sem repetir o nome dos campos), montada em fatias pequenas
+  // e só com o controle parado, para não travar a TV.
+  var CAMPOS_ENVIO = ['name', 'stream_icon', 'cover', 'container_extension', 'rating', 'rating_5based', 'added', 'category_id', 'releaseDate', 'release_date', 'year', 'last_modified'];
+  var FATIA_ENVIO = 400;
+  var TEMPO_ENVIO_MS = 240000;
+  var enviando = {};
+
+  function enviarParaVps(tipo, e) {
+    if (!e.semIndiceVps || e.enviado || enviando[tipo]) { return; }
+    var s = VLTV.sessao.ler();
+    if (!s || s.modo === 'm3u' || VLTV.m3u.ativo() || VLTV.parental.ehInfantil() || !e.unico.length) { return; }
+    enviando[tipo] = true;
+    var lista = e.unico;
+    var campo = FONTES[tipo].campoId;
+    var cats = {};
+    (e.cats || []).forEach(function (c) { cats[c.category_id] = String(c.category_name || ''); });
+    var url = s.dns + '/player_api.php?username=' + encodeURIComponent(s.user) + '&password=' + encodeURIComponent(s.pass) +
+      '&action=vltv_enviar_indice&tipo=' + tipo;
+    var partes = [];
+    var i = 0;
+    function fim() { enviando[tipo] = false; }
+    function fatia() {
+      if (deveEsperar()) { setTimeout(fatia, 1500); return; }
+      var ate = Math.min(lista.length, i + FATIA_ENVIO);
+      var bloco = [];
+      for (; i < ate; i++) {
+        var raw = lista[i];
+        var linha = [raw[campo]];
+        for (var c = 0; c < CAMPOS_ENVIO.length; c++) {
+          var v = raw[CAMPOS_ENVIO[c]];
+          linha.push(v === undefined ? null : v);
+        }
+        bloco.push(linha);
+      }
+      partes.push(JSON.stringify(bloco).slice(1, -1));
+      if (i < lista.length) { setTimeout(fatia, 30); return; }
+      var corpo = '{"cats":' + JSON.stringify(cats) + ',"itens":[' + partes.join(',') + ']}';
+      partes = null;
+      // text/plain: não gera pré-verificação (CORS); o gateway lê o corpo como JSON do mesmo jeito.
+      VLTV.http.fetchComTimeout(url, TEMPO_ENVIO_MS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: corpo })
+        .then(function (r) { if (r.ok) { e.enviado = true; } })
+        .then(fim, fim);
+    }
+    fatia();
   }
 
   // Deixa a pesquisa pronta antes de o usuário pedir: depois que a Home abre, a TV monta sozinha, em

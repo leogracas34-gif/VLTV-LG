@@ -437,6 +437,16 @@
     agendarConferencia();
   }
 
+  // Busca o que o celular (ou outra TV) mudou enquanto esta TV fica aberta: antes só buscava ao ENTRAR na Home, então
+  // quem já estava na Home ou no catálogo não via o que foi assistido no celular. Agora confere a cada 20 s (nunca durante o vídeo).
+  var BUSCA_PERIODICA_MS = 20000;
+  setInterval(function () {
+    try {
+      if (!ativo() || !perfil() || emVideo() || document.hidden) { return; }
+      sincronizar(false);
+    } catch (e) { /* tenta de novo no próximo ciclo */ }
+  }, BUSCA_PERIODICA_MS);
+
   VLTV.nuvem = {
     perfilId: perfilId,
     ativo: ativo,

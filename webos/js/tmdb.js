@@ -459,25 +459,66 @@
     return p;
   }
 
+  // ID do TMDB que o painel (ou a VPS) mandou junto com o título: '' se não mandou.
+  // Chame dica() antes: ela já joga fora o ID que o servidor casou com um filme de mesmo nome errado.
+  function idTmdbDe(raw) {
+    if (!raw) { return ''; }
+    var fontes = [raw.tmdb_id, raw.tmdb, raw.tmdbid];
+    for (var i = 0; i < fontes.length; i++) {
+      var n = String(fontes[i] === undefined || fontes[i] === null ? '' : fontes[i]).replace(/[^0-9]/g, '');
+      if (n !== '' && n !== '0') { return n; }
+    }
+    return '';
+  }
+
   // Logo, fundo e título direto pelo ID do TMDB (sem procurar pelo nome). tipo: 'filmes' ou 'series'.
-  // Resolve com { logo, fundo, titulo } (cada um pode ser null) ou null. Nunca rejeita.
+  // Resolve com { logo, fundo, titulo, sinopse } (cada um pode ser null/'') ou null. Nunca rejeita.
+  // Fica guardado na TV (30 dias; sem logo, 3 dias): o banner da próxima vez já abre sem pesquisar.
+  var PREFIXO_ID = 'vltv_porid1_';
+  var VALIDADE_ID_MS = 30 * 24 * 3600 * 1000;
+  var VALIDADE_ID_SEM_LOGO_MS = 3 * 24 * 3600 * 1000;
+  var emAndamentoId = {};
+
+  function chaveId(tipo, tid) { return PREFIXO_ID + idiomaTmdb().lingua + '_' + (tipo === 'series' ? 'tv' : 'movie') + '_' + tid; }
+
+  function porIdGuardado(tipo, tid) {
+    try {
+      var c = JSON.parse(window.localStorage.getItem(chaveId(tipo, tid)) || 'null');
+      if (!c || !c.r) { return null; }
+      var idade = new Date().getTime() - c.t;
+      if (idade > (c.r.logo ? VALIDADE_ID_MS : VALIDADE_ID_SEM_LOGO_MS)) { return null; }
+      return c.r;
+    } catch (e) { return null; }
+  }
+
   function imagensPorId(tipo, tid) {
     tid = String(tid || '').replace(/[^0-9]/g, '');
-    if (!tid || !ativo()) { return Promise.resolve(null); }
+    if (!tid) { return Promise.resolve(null); }
+    var g = porIdGuardado(tipo, tid);
+    if (g) { return Promise.resolve(g); }
+    if (!ativo()) { return Promise.resolve(null); }
+    var k = chaveId(tipo, tid);
+    if (emAndamentoId[k]) { return emAndamentoId[k]; }
     var tipoTmdb = tipo === 'series' ? 'tv' : 'movie';
     var id = idiomaTmdb();
+    // Logo: no idioma do app, depois inglês (a original de quase todas), depois sem idioma. Igual à pesquisa por nome.
     var url = API + '/' + tipoTmdb + '/' + tid + '?api_key=' + chave() + '&language=' + id.lingua +
-      '&append_to_response=images&include_image_language=' + (id.logos === 'en' ? 'en,null' : 'pt-BR,pt,null');
-    return pegarJson(url).then(function (j) {
+      '&append_to_response=images&include_image_language=' + (id.logos === 'en' ? 'en,null' : 'pt-BR,pt,en,null');
+    var p = pegarJson(url).then(function (j) {
       if (!j) { return null; }
       var caminhoLogo = j.images && j.images.logos ? escolherLogo(j.images.logos) : null;
-      return {
+      var r = {
         logo: caminhoLogo ? endereco(caminhoLogo) : null,
         fundo: j.backdrop_path ? enderecoFundo(j.backdrop_path) : null,
         titulo: j.title || j.name || '',
         sinopse: j.overview || ''
       };
-    }).catch(function () { return null; });
+      try { window.localStorage.setItem(k, JSON.stringify({ r: r, t: new Date().getTime() })); } catch (e) { /* TV sem espaço: segue sem guardar */ }
+      return r;
+    }).catch(function () { return null; })      // ID inexistente ou falha de rede: não grava, quem chamou procura pelo nome
+      .then(function (r) { delete emAndamentoId[k]; return r; });
+    emAndamentoId[k] = p;
+    return p;
   }
 
 
@@ -761,6 +802,6 @@
   }
   setTimeout(limparVersoesAntigas, 60000);
 
-  VLTV.tmdb = { dica: dica, capa: capa, capaGuardada: capaGuardada, imagensPorId: imagensPorId, ficha: ficha, idadePorTid: idadePorTid, idadeDeTexto: idadeDeTexto, nomeGenero: nomeGenero, ativo: ativo, textos: textos, textosGuardados: textosGuardados, temporada: temporada, epg: epg, logo: logo, guardada: guardada, fundo: fundo, fundos: fundos, fundoGuardado: fundoPronto };
+  VLTV.tmdb = { dica: dica, idTmdbDe: idTmdbDe, capa: capa, capaGuardada: capaGuardada, imagensPorId: imagensPorId, ficha: ficha, idadePorTid: idadePorTid, idadeDeTexto: idadeDeTexto, nomeGenero: nomeGenero, ativo: ativo, textos: textos, textosGuardados: textosGuardados, temporada: temporada, epg: epg, logo: logo, guardada: guardada, fundo: fundo, fundos: fundos, fundoGuardado: fundoPronto };
 
 })();

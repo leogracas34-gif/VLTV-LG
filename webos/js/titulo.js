@@ -50,6 +50,12 @@
     return REGEX_ANO.test(token) && n >= 1900 && n <= new Date().getFullYear() + 2;
   }
 
+  // "[HD]Filme", "(BR)Filme": marcas conhecidas entre parênteses saem mesmo coladas no nome.
+  function ehMarca(t) {
+    var u = String(t).toUpperCase();
+    return TAGS.indexOf(u) !== -1 || TAGS_FRACAS.indexOf(u) !== -1 || /^(BR|SP|PT|PTBR|LEG|DUB|L|D)$/.test(u);
+  }
+
   // Pontuação nas pontas da palavra ("LEG.", "BR:", "HD,") não atrapalha a comparação.
   function semPontas(t) { return t.replace(/^[^A-Za-z0-9ÇçÀ-ÿ]+|[^A-Za-z0-9ÇçÀ-ÿ]+$/g, ''); }
 
@@ -59,7 +65,11 @@
     var ano = '';
 
     // Ano entre parênteses/colchetes vira "ano"; o resto desses grupos é descartado.
-    var texto = original.replace(/[\(\[\{]([^\)\]\}]*)[\)\]\}]/g, function (_, dentro) {
+    // Exceção: "(Des)encanto", "Re(Vamp)" — letras entre parênteses coladas numa palavra fazem parte do nome.
+    var texto = original.replace(/[\(\[\{]([^\)\]\}]*)[\)\]\}]/g, function (tudo, dentro, pos, inteiro) {
+      var seguinte = inteiro.charAt(pos + tudo.length);
+      var anterior = pos > 0 ? inteiro.charAt(pos - 1) : '';
+      if (/^[A-Za-zÀ-ÿ]{1,8}$/.test(dentro) && (/[A-Za-zÀ-ÿ0-9]/.test(seguinte) || /[A-Za-zÀ-ÿ0-9]/.test(anterior)) && !ehMarca(dentro)) { return tudo; }
       var m = /\b((19|20)\d{2})\b/.exec(dentro);
       if (m && ehAno(m[1]) && !ano) { ano = m[1]; }
       return ' ';

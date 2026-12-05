@@ -17,7 +17,7 @@
   var PRELOAD_PRIMEIRO_MS = 1500;      // 1º destaque: espera até isto pela imagem pronta (com a logo VLTV na tela) antes de mostrar o banner
   var PRELOAD_MAX_MS = 2500;           // espera no máximo isto pelas imagens do próximo destaque; depois troca mesmo assim
   var ESPERA_PRE_RESOLVER_MS = 6000;   // depois que o banner aparece, confere em segundo plano os títulos no seu painel
-  var CHAVE_CACHE = 'vltv_banner_cache3';   // 3: guarda um banner POR PERFIL (comum e infantil), assim trocar de perfil já mostra o banner pronto
+  var CHAVE_CACHE = 'vltv_banner_cache4';   // 4: guarda o nome oficial do TMDB e descarta banners antigos (nome sujo/logo errada). 3: guarda um banner POR PERFIL (comum e infantil), assim trocar de perfil já mostra o banner pronto
   var MAX_GUARDADOS = 6;                    // quantos perfis/contas ficam guardados na TV
 
   function $(id) { return document.getElementById(id); }
@@ -185,16 +185,30 @@
     });
   }
 
-  // Preenche slide.logo e slide.fundo (só com imagens que carregaram de verdade). Nunca rejeita.
+  // Preenche slide.logo, slide.fundo e slide.nomeOficial (só com imagens que carregaram de verdade). Nunca rejeita.
+  // Com o ID do TMDB (que o painel/VPS manda no título) tudo vem direto do título CERTO: logo, fundo e nome limpo.
+  // Sem o ID, procura pelo nome (só aceita se bater bem). Com ID mas sem logo no TMDB, NÃO procura pelo nome:
+  // é melhor mostrar o nome oficial em texto do que a logo de outro título.
   function preparar(s) {
     var idBruto = s.tipo === 'series' ? s.raw.series_id : s.raw.stream_id;
     // Id da VPS não é o do painel: usa uma chave própria para não misturar logos de títulos diferentes.
     var id = (s.daVps && !s.resolvido) ? 'vps' + idBruto : idBruto;
-    VLTV.tmdb.dica(s.tipo, id, s.raw);
-    var logo = VLTV.tmdb.logo(s.tipo, id, s.raw.name).then(carregarImagem).then(function (u) { s.logo = u; });
-    var fundo = VLTV.tmdb.fundo(s.tipo, id, s.raw.name).then(carregarImagem).then(function (u) { s.fundo = u; });
-    var txt = !VLTV.idioma.ehIngles() ? Promise.resolve(null) : VLTV.tmdb.textos(s.tipo, id, s.raw.name).then(function (r) { if (r && r.titulo) { s.nomeEn = r.titulo; } });
-    return Promise.all([logo, fundo, txt]).catch(function () { return null; });
+    VLTV.tmdb.dica(s.tipo, id, s.raw);      // antes de ler o ID: descarta o ID que a VPS casou com filme de mesmo nome errado
+    var tid = VLTV.tmdb.idTmdbDe(s.raw) || s.tmdbId || '';   // s.tmdbId: ID que a VPS mandou, guardado antes de o item ser trocado pelo do painel
+    var porId = tid ? VLTV.tmdb.imagensPorId(s.tipo, tid) : Promise.resolve(null);
+
+    return porId.then(function (r) {
+      var temId = !!(r && (r.logo || r.fundo || r.titulo));    // o ID existe no TMDB
+      if (temId) {
+        s.tmdbId = tid;
+        if (r.titulo) { s.nomeOficial = r.titulo; }
+      }
+      var logo = (temId ? Promise.resolve(r.logo) : VLTV.tmdb.logo(s.tipo, id, s.raw.name)).then(carregarImagem).then(function (u) { s.logo = u; });
+      var fundo = (temId ? Promise.resolve(r.fundo) : VLTV.tmdb.fundo(s.tipo, id, s.raw.name)).then(carregarImagem).then(function (u) { s.fundo = u; });
+      var txt = (temId || !VLTV.idioma.ehIngles()) ? Promise.resolve(null)
+        : VLTV.tmdb.textos(s.tipo, id, s.raw.name).then(function (t) { if (t && t.titulo) { s.nomeEn = t.titulo; } });
+      return Promise.all([logo, fundo, txt]);
+    }).catch(function () { return null; });
   }
 
   // ── Tela ──────────────────────────────────────────────────────────
@@ -265,7 +279,8 @@
     elPoster.style.visibility = 'visible';
     elPoster.src = s.capa;
 
-    elTitulo.textContent = (VLTV.idioma.ehIngles() && s.nomeEn) || s.nome;
+    // Sem logo: mostra o nome OFICIAL do TMDB (pelo ID) no lugar do nome do painel, que pode vir sujo ou cortado.
+    elTitulo.textContent = (VLTV.idioma.ehIngles() && s.nomeEn) || s.nomeOficial || s.nome;
     elLogo.onload = null;
     elLogo.onerror = function () { elLogo.classList.add('escondida'); elTitulo.classList.remove('escondida'); };
     if (s.logo) {
@@ -490,7 +505,7 @@
     antigos.forEach(function (a) { if (a.resolvido) { mapa[a.tipo + '|' + a.nome] = a; } });
     nova.forEach(function (n) {
       var a = mapa[n.tipo + '|' + n.nome];
-      if (a && n.daVps) { n.raw = a.raw; n.resolvido = true; }
+      if (a && n.daVps) { n.raw = a.raw; n.resolvido = true; if (a.tmdbId) { n.tmdbId = a.tmdbId; } }
     });
   }
 

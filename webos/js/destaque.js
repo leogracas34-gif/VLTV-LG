@@ -118,6 +118,8 @@
   // ── Tela ──────────────────────────────────────────────────────────
   function aplicarLayout(ligado) {
     mostrando = ligado;
+    // O espaço da direita é dividido com o placar de jogos: quem decide o que aparece é o placar.js.
+    if (VLTV.placar) { VLTV.placar.layout(); return; }
     elTela.classList.toggle('com-destaque', ligado);
     elCard.classList.toggle('escondida', !ligado);
   }
@@ -262,6 +264,8 @@
   // ── Interface pública ─────────────────────────────────────────────
   // Chamada ao entrar na Home e quando o painel manda a configuração. Pode ser chamada quantas vezes precisar.
   function atualizar() {
+    // O placar de jogos usa a mesma configuração do painel: atualiza junto.
+    if (VLTV.placar) { VLTV.placar.atualizar(); }
     // Destaque da semana é escolhido pelo painel para todos: no perfil infantil não aparece.
     if (VLTV.parental && VLTV.parental.ehInfantil()) { esconder(); diag('perfil infantil: destaque escondido'); return; }
     var c = configEfetiva();
@@ -306,8 +310,10 @@
     }, 50);
   }
 
-  function visivel() { return mostrando; }
+  // visivel: está na tela agora (com o placar, os dois podem se revezar). pronto: tem destaque para mostrar.
+  function visivel() { return mostrando && !elCard.classList.contains('escondida'); }
+  function pronto() { return mostrando; }
   function configurar(abrirFn) { abrirItem = abrirFn; }
 
-  VLTV.destaque = { configurar: configurar, atualizar: atualizar, abrir: abrir, visivel: visivel };
+  VLTV.destaque = { configurar: configurar, atualizar: atualizar, abrir: abrir, visivel: visivel, pronto: pronto };
 })();

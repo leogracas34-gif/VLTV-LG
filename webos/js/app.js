@@ -68,6 +68,7 @@
   var btnConfig = $('btn-config');
   var elBanner = $('banner');
   var elDestaque = $('destaque');
+  var elPlacar = $('placar');
   var elHora = $('home-hora');
   var ultimoTile = tileLive;
 
@@ -707,7 +708,9 @@
     }
 
     var temBanner = VLTV.banner.visivel();
-    var temDestaque = VLTV.destaque.visivel();
+    // Espaço da direita: destaque da semana OU placar de jogos (os dois se revezam no mesmo lugar).
+    var cardDireita = VLTV.destaque.visivel() ? elDestaque : (VLTV.placar && VLTV.placar.visivel()) ? elPlacar : null;
+    var temDestaque = !!cardDireita;
     if (i !== -1) {
       if (k === TECLA_ESQ || k === TECLA_DIR) {
         var novo = Math.max(0, Math.min(tiles.length - 1, i + (k === TECLA_ESQ ? -1 : 1)));
@@ -715,24 +718,24 @@
         ultimoTile.focus();
       } else if (k === TECLA_CIMA) {
         // O destaque da semana fica em cima do cartão da direita (Séries).
-        if (temDestaque && ativo === tileSeries) { elDestaque.focus(); }
+        if (temDestaque && ativo === tileSeries) { cardDireita.focus(); }
         else if (temBanner) { elBanner.focus(); }
-        else if (temDestaque) { elDestaque.focus(); }
+        else if (temDestaque) { cardDireita.focus(); }
         else { btnConfig.focus(); }
       } else {
         btnListas.focus();
       }
     } else if (ativo === elBanner) {
       if (k === TECLA_ESQ) { VLTV.banner.mover(-1); }
-      else if (k === TECLA_DIR) { if (temDestaque) { elDestaque.focus(); } else { VLTV.banner.mover(1); } }
+      else if (k === TECLA_DIR) { if (temDestaque) { cardDireita.focus(); } else { VLTV.banner.mover(1); } }
       else if (k === TECLA_CIMA) { btnConfig.focus(); }
       else { ultimoTile.focus(); }
-    } else if (ativo === elDestaque) {
+    } else if (ativo === elDestaque || ativo === elPlacar) {
       if (k === TECLA_ESQ) { if (temBanner) { elBanner.focus(); } }
       else if (k === TECLA_CIMA) { btnConfig.focus(); }
       else if (k === TECLA_BAIXO) { (tileSeries.disabled ? ultimoTile : tileSeries).focus(); }
     } else if ((ativo === btnConfig || ativo === btnPerfil) && k === TECLA_BAIXO) {
-      if (temBanner) { elBanner.focus(); } else if (temDestaque) { elDestaque.focus(); } else { ultimoTile.focus(); }
+      if (temBanner) { elBanner.focus(); } else if (temDestaque) { cardDireita.focus(); } else { ultimoTile.focus(); }
     } else if ((ativo === tileSair || ativo === btnListas) && k === TECLA_CIMA) {
       ultimoTile.focus();
     } else if (ativo === btnListas && k === TECLA_DIR) {
@@ -909,6 +912,8 @@
     });
   });
   elDestaque.addEventListener('click', function () { VLTV.destaque.abrir(); });
+  // Placar de jogos: OK no card abre a TV ao vivo.
+  if (VLTV.placar) { VLTV.placar.configurar(abrirTvAoVivo); }
   tileSair.addEventListener('click', pedirConfirmacaoSair);
   btnSairNao.addEventListener('click', fecharConfirmacaoSair);
   btnSairSim.addEventListener('click', sair);

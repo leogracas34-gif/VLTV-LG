@@ -8,6 +8,11 @@
 // Os escudos vêm da cópia reduzida que a VPS guarda (config.js: ESCUDOS_URL); se a VPS não tiver, a TV busca sozinha na
 // Wikipédia pelo nome do time (mesma lista do app Android + busca para times fora dela).
 // Apertar OK no card abre a TV ao vivo.
+// AUTOMÁTICO (config.js: PLACAR_AUTOMATICO + AOVIVO_URL): o painel só precisa de times, data e hora (Brasília). Não precisa mais ligar
+// o "ao vivo" na mão: chegou a hora do jogo, o card passa sozinho para AO VIVO (só aparece se o placar estiver ativo no painel) e,
+// durante o jogo, a TV pergunta à VPS (serviço vltv-aovivo, dados da ESPN) a cada ~20 s o placar e o minuto. Terminou: ENCERRADO.
+// O "ao vivo" marcado à mão no painel continua valendo (força AO VIVO), exceto se a VPS disser que o jogo já acabou.
+// Sem resposta da VPS: usa o relógio (ao vivo por até 3 h) e o placar digitado no painel, como sempre foi.
 (function () {
   'use strict';
 
@@ -16,6 +21,13 @@
   var VALIDADE_ESCUDO_MS = 7 * 24 * 3600 * 1000;
   var INTERVALO_JOGO_MS = 6000;
   var INTERVALO_INTERCALAR_MS = 10000;
+  var INTERVALO_CONSULTA_MS = 20000;          // de quanto em quanto tempo pergunta o placar à VPS
+  var JANELA_ANTES_MS = 30 * 60 * 1000;       // começa a consultar 30 min antes do jogo
+  var JANELA_DEPOIS_MS = 4 * 3600 * 1000;     // e para de consultar 4 h depois do início
+  var DURACAO_JOGO_MS = 3 * 3600 * 1000;      // sem resposta da VPS: pelo relógio, fica AO VIVO por até 3 h
+  var ATRASO_INICIO_MS = 15 * 60 * 1000;      // a VPS ainda diz "não começou" 15 min depois da hora: mostra ATRASADO
+  var RESPOSTA_VELHA_MS = 2 * 60 * 1000;      // resposta da VPS com mais de 2 min: o minuto não é mais confiável
+  var BRT_MS = -3 * 3600 * 1000;              // Brasília (sem horário de verão)
 
   function $(id) { return document.getElementById(id); }
 
@@ -214,6 +226,108 @@
     return base + '?n=' + encodeURIComponent(texto(nome));
   }
 
+  // ── Ao vivo automático ────────────────────────────────────────────
+  var desvioRelogio = 0;      // relógio do servidor - relógio da TV (a TV pode estar com a hora errada)
+  var servico = {};           // chave do jogo -> { r: resposta da VPS, t: quando chegou (relógio da TV) }
+  var consultando = {};
+
+  function agora() { return new Date().getTime() + desvioRelogio; }
+  function automatico() { var c = VLTV.config || {}; return c.PLACAR_AUTOMATICO !== false && !!c.AOVIVO_URL; }
+
+  // Data (06/12, 06/12/2026, 2026-12-06, hoje, amanhã; vazio = hoje) + hora (21:30 ou 21h30) de Brasília -> instante em ms. 0 = não deu para entender.
+  function inicioDoJogo(j) {
+    var mh = texto(j.time).match(/(\d{1,2})\s*[:hH]\s*(\d{2})?/);
+    if (!mh) { return 0; }
+    var hh = parseInt(mh[1], 10), mm = mh[2] ? parseInt(mh[2], 10) : 0;
+    if (hh > 23 || mm > 59) { return 0; }
+    var d = texto(j.date).toLowerCase();
+    var b = new Date(agora() + BRT_MS);
+    var ano = b.getUTCFullYear(), mes = b.getUTCMonth() + 1, dia = b.getUTCDate();
+    var somarDias = 0, semAno = false, m;
+    if ((m = d.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))) { ano = +m[1]; mes = +m[2]; dia = +m[3]; }
+    else if ((m = d.match(/(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{2,4}))?/))) {
+      dia = +m[1]; mes = +m[2];
+      if (m[3]) { ano = +m[3]; if (ano < 100) { ano += 2000; } } else { semAno = true; }
+    }
+    else if (/amanh/.test(d)) { somarDias = 1; }
+    else if (d !== '' && !/hoje/.test(d)) { return 0; }
+    if (mes < 1 || mes > 12 || dia < 1 || dia > 31) { return 0; }
+    var ms = Date.UTC(ano, mes - 1, dia + somarDias, hh + 3, mm);       // Brasília = UTC-3
+    if (semAno && ms < agora() - 180 * 24 * 3600 * 1000) { ms = Date.UTC(ano + 1, mes - 1, dia, hh + 3, mm); }   // "02/01" visto em dezembro = ano que vem
+    return ms;
+  }
+
+  function chaveJogo(j, ini) { return normalizar(j.team_home) + '|' + normalizar(j.team_away) + '|' + ini; }
+
+  // Estado do jogo agora, juntando o painel, o relógio e a resposta da VPS.
+  function situacao(j) {
+    var ini = inicioDoJogo(j);
+    var n = agora();
+    var s = ini ? servico[chaveJogo(j, ini)] : null;
+    var r = (s && s.r && s.r.achou) ? s.r : null;
+    var velha = !!s && (new Date().getTime() - s.t > RESPOSTA_VELHA_MS);
+    var out = { vivo: false, rotulo: 'EM BREVE', minuto: '', placar: formatarPlacar(j.score), ini: ini };
+    var placarVps = (r && typeof r.placar_casa === 'number' && typeof r.placar_fora === 'number') ? formatarPlacar(r.placar_casa + 'x' + r.placar_fora) : '';
+
+    if (r) {
+      if (r.estado === 'in') {
+        out.vivo = true; out.placar = placarVps || out.placar; out.minuto = velha ? '' : texto(r.aviso || r.minuto);
+      } else if (r.estado === 'post') {
+        out.rotulo = 'ENCERRADO'; out.placar = placarVps || out.placar;       // vale mesmo com o "ao vivo" esquecido ligado no painel
+      } else if (r.estado === 'adiado') {
+        out.rotulo = 'ADIADO'; out.placar = '';
+      } else if (r.aviso) {
+        out.rotulo = texto(r.aviso).toUpperCase();
+      } else if (j.is_live || (ini && n >= ini && n < ini + ATRASO_INICIO_MS)) {
+        out.vivo = true;                                                       // a hora chegou e a ESPN ainda vai marcar o início
+      } else if (ini && n >= ini + ATRASO_INICIO_MS && n < ini + DURACAO_JOGO_MS) {
+        out.rotulo = 'ATRASADO';
+      }
+      return out;
+    }
+    // Sem resposta da VPS (fora do ar, jogo que a ESPN não tem, ou ainda não perguntou): painel + relógio.
+    if (j.is_live) { out.vivo = true; }
+    else if (ini && n >= ini && n < ini + DURACAO_JOGO_MS) { out.vivo = true; }
+    else if (ini && n >= ini + DURACAO_JOGO_MS) { out.rotulo = 'ENCERRADO'; }
+    return out;
+  }
+
+  function consultar(j) {
+    if (!automatico()) { return; }
+    var ini = inicioDoJogo(j);
+    if (!ini) { return; }
+    var n = agora();
+    if (n < ini - JANELA_ANTES_MS || n > ini + JANELA_DEPOIS_MS) { return; }
+    var chave = chaveJogo(j, ini);
+    var s = servico[chave];
+    if (consultando[chave] || (s && new Date().getTime() - s.t < INTERVALO_CONSULTA_MS - 5000)) { return; }
+    consultando[chave] = true;
+    var url = VLTV.config.AOVIVO_URL + '?casa=' + encodeURIComponent(j.team_home) + '&fora=' + encodeURIComponent(j.team_away) + '&inicio=' + ini;
+    VLTV.http.fetchComTimeout(url, 6000).then(function (resp) {
+      return resp.ok ? resp.json() : null;
+    }).then(function (r) {
+      consultando[chave] = false;
+      if (!r) { return; }                                                      // falhou: fica com o último estado
+      if (r.agora) { desvioRelogio = r.agora - new Date().getTime(); }
+      servico[chave] = { r: r, t: new Date().getTime() };
+      redesenharStatus();
+    }, function () { consultando[chave] = false; });
+  }
+
+  function homeVisivel() { return !elTela.classList.contains('escondida'); }
+
+  // Roda a cada 20 s (e quando a Home abre): pergunta à VPS e reavalia o relógio (chegou a hora do jogo -> AO VIVO).
+  function ciclo() {
+    if (!cfg.ativo || !cfg.jogos.length || cfg.modo === 'destaque' || infantil() || !homeVisivel()) { return; }
+    for (var i = 0; i < cfg.jogos.length; i++) { consultar(cfg.jogos[i]); }
+    redesenharStatus();
+  }
+
+  function redesenharStatus() {
+    var j = cfg.jogos[indiceJogo];
+    if (j) { desenharStatus(j); }
+  }
+
   // ── Desenho ───────────────────────────────────────────────────────
   function sigla(nome) {
     var partes = texto(nome).split(' ');
@@ -265,26 +379,41 @@
     else { planoB(); }
   }
 
-  function desenharJogo() {
-    var j = cfg.jogos[indiceJogo];
-    if (!j) { return; }
-    var status = j.is_live ? 'AO VIVO' : 'EM BREVE';
+  // Etiqueta (campeonato + AO VIVO/minuto/ENCERRADO) e placar do meio. Só isso muda durante o jogo, então tem função própria:
+  // a cada atualização da VPS não se mexe nos escudos (não pisca).
+  function desenharStatus(j) {
+    var sit = situacao(j);
     elEtiqueta.innerHTML = '';
     var comp = document.createElement('span');
     comp.className = 'pl-comp';
     comp.textContent = '⚽  ' + (j.competition || 'Futebol');
     var st = document.createElement('span');
-    st.className = 'pl-status' + (j.is_live ? ' vivo' : '');
-    st.textContent = status;
+    st.className = 'pl-status' + (sit.vivo ? ' vivo' : '');
+    st.textContent = sit.vivo ? ('AO VIVO' + (sit.minuto ? '  ·  ' + sit.minuto : '')) : sit.rotulo;
     elEtiqueta.appendChild(comp);
     elEtiqueta.appendChild(st);
 
+    var chave = chaveJogo(j, sit.ini);
+    var antes = elCentro.getAttribute('data-jogo') === chave ? elCentro.textContent : '';
+    var novoTexto = sit.placar || (sit.vivo ? '×' : (sit.rotulo === 'ENCERRADO' || sit.rotulo === 'ADIADO' ? '×' : (j.time || '×')));
+    elCentro.textContent = novoTexto;
+    elCentro.setAttribute('data-jogo', chave);
+    elCentro.classList.toggle('pl-centro-placar', !!sit.placar);
+    // Mudou o placar durante o jogo: o número dá uma "pulada" por alguns segundos (gol!).
+    if (sit.vivo && sit.placar && antes && antes !== novoTexto && /\d/.test(antes)) {
+      elCentro.classList.add('pl-gol');
+      clearTimeout(timerGol);
+      timerGol = setTimeout(function () { elCentro.classList.remove('pl-gol'); }, 3000);
+    }
+  }
+  var timerGol = null;
+
+  function desenharJogo() {
+    var j = cfg.jogos[indiceJogo];
+    if (!j) { return; }
     desenharLado(lado.casa, j.team_home);
     desenharLado(lado.fora, j.team_away);
-
-    var placar = formatarPlacar(j.score);
-    elCentro.textContent = placar || (j.is_live ? '×' : (j.time || '×'));
-    elCentro.classList.toggle('pl-centro-placar', !!placar);
+    desenharStatus(j);
 
     var quando = [];
     if (j.date) { quando.push(j.date); }
@@ -433,6 +562,20 @@
       if (cfg.jogos.length) { desenharJogo(); iniciarRotacaoJogos(); } else { pararRotacaoJogos(); }
     }
     layout();
+    ciclo();
+  }
+
+  setInterval(ciclo, INTERVALO_CONSULTA_MS);
+
+  // Para conferir no console/diagnóstico o que a TV entendeu de cada jogo.
+  function diagnostico() {
+    var out = [];
+    for (var i = 0; i < cfg.jogos.length; i++) {
+      var j = cfg.jogos[i], sit = situacao(j), s = servico[chaveJogo(j, sit.ini)];
+      out.push(j.team_home + ' x ' + j.team_away + ' | início: ' + (sit.ini ? new Date(sit.ini + BRT_MS).toISOString().replace('T', ' ').slice(0, 16) + ' (Brasília)' : 'não entendi data/hora') +
+        ' | mostra: ' + (sit.vivo ? 'AO VIVO ' + sit.minuto : sit.rotulo) + ' ' + sit.placar + ' | VPS: ' + (s ? (s.r.achou ? s.r.estado + ' ' + s.r.placar_casa + 'x' + s.r.placar_fora : 'não achou o jogo') : 'sem resposta'));
+    }
+    return out;
   }
 
   function visivel() { return !elCard.classList.contains('escondida'); }
@@ -441,5 +584,5 @@
 
   elCard.addEventListener('click', abrir);
 
-  VLTV.placar = { atualizar: atualizar, layout: layout, visivel: visivel, configurar: configurar, abrir: abrir };
+  VLTV.placar = { atualizar: atualizar, layout: layout, visivel: visivel, configurar: configurar, abrir: abrir, diagnostico: diagnostico };
 })();

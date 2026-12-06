@@ -102,6 +102,12 @@ VLTV.config = {
   // à Wikipédia se a VPS não tiver o escudo. Vazio = sempre direto na Wikipédia.
   ESCUDOS_URL: 'https://tv.vltvplay.tech/escudo/',
 
+  // Placar ao vivo (serviço vltv-aovivo na VPS, dados da ESPN): o "AO VIVO" aparece sozinho na hora do jogo e o placar/minuto
+  // atualizam a cada ~20 s no card de jogos da Home (só se o placar estiver ativo no painel). Vazio ou PLACAR_AUTOMATICO false =
+  // volta ao modo antigo (valem só o "ao vivo" e o placar digitados no painel).
+  AOVIVO_URL: 'https://tv.vltvplay.tech/aovivo/',
+  PLACAR_AUTOMATICO: true,
+
   // TMDB (logos no lugar do nome na tela de detalhes). A chave NÃO fica no código: o GitHub Actions
   // troca o texto abaixo pelo Secret TMDB_API_KEY na hora de gerar o .ipk (veja build-webos.yml).
   // Sem o Secret, tudo funciona normalmente, só que sem logos (aparece o nome limpo).

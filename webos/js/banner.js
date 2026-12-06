@@ -122,7 +122,8 @@
           saida.push(slideDe('series', series[topS[i].series_id], (emAlta ? 'SÉRIE EM ALTA' : 'TOP 10 SÉRIES') + '  •  #' + topS[i].rank));
         }
       }
-      return saida.filter(function (s) { return s !== null; }).map(function (s) { s.daVps = true; return s; });
+      return saida.filter(function (s) { return s !== null && !VLTV.parental.itemAdulto(s.raw, s.tipo); })   // banner nunca mostra adulto
+        .map(function (s) { s.daVps = true; return s; });
     });
   }
 
@@ -412,7 +413,7 @@
   function resolverSlide(s) {
     if (!s.daVps || s.resolvido || VLTV.m3u.ativo()) { return Promise.resolve({ ok: true, lista: null }); }
     return VLTV.indice.achar(s.tipo, s.raw.name).then(function (r) {
-      if (!r) { s.indisponivel = true; return { ok: false, lista: null }; }
+      if (!r || VLTV.parental.itemAdulto(r.raw, s.tipo)) { s.indisponivel = true; return { ok: false, lista: null }; }
       s.raw = r.raw;
       s.resolvido = true;
       s.indisponivel = false;

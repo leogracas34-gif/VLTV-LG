@@ -12,8 +12,8 @@
   var TIMEOUT_VPS_MS = 4000;
   var CATEGORIAS_FALLBACK = 3;
   var ESPERA_TMDB_MS = 4000;
-  var TROCA_CONTEUDO_MS = 320;         // tempo do texto/logo/capa sumindo e voltando (igual ao CSS .bn-conteudo)
-  var FUNDO_FADE_MS = 900;             // tempo do cruzamento do fundo (igual ao CSS #bn-fundo2)
+  var TROCA_CONTEUDO_MS = 380;         // tempo do texto/logo/capa sumindo e voltando (igual ao CSS .bn-conteudo)
+  var FUNDO_FADE_MS = 1200;            // tempo do cruzamento do fundo (igual ao CSS #bn-fundo2)
   var PRELOAD_PRIMEIRO_MS = 1500;      // 1º destaque: espera até isto pela imagem pronta (com a logo VLTV na tela) antes de mostrar o banner
   var PRELOAD_MAX_MS = 2500;           // espera no máximo isto pelas imagens do próximo destaque; depois troca mesmo assim
   var ESPERA_PRE_RESOLVER_MS = 6000;   // depois que o banner aparece, confere em segundo plano os títulos no seu painel

@@ -36,7 +36,7 @@
   var indiceJogo = 0;
   var timerJogo = null;
   var timerIntercalar = null;
-  var vezDoPlacar = false;
+  var vezDoPlacar = true;      // a sequência começa pelo jogo A
   var abrirAoVivo = null;
 
   // ── Configuração ──────────────────────────────────────────────────
@@ -283,6 +283,19 @@
     }
   }
 
+  // Só o placar na tela (sem destaque): o conteúdo some e volta devagar em vez de trocar de repente.
+  var timerSuaveJogo = null;
+  function trocarJogoSuave() {
+    var conteudo = elCard.querySelector('.pl-conteudo');
+    if (!conteudo) { desenharJogo(); return; }
+    clearTimeout(timerSuaveJogo);
+    conteudo.classList.add('pl-trocando');
+    timerSuaveJogo = setTimeout(function () {
+      desenharJogo();
+      conteudo.classList.remove('pl-trocando');
+    }, 320);
+  }
+
   function pararRotacaoJogos() { clearInterval(timerJogo); timerJogo = null; }
   function iniciarRotacaoJogos() {
     pararRotacaoJogos();
@@ -291,7 +304,7 @@
       if (elCard.classList.contains('escondida')) { return; }
       if (destaquePronto() && placarPronto()) { return; }   // revezando com o destaque: a sequência avança o jogo
       indiceJogo = (indiceJogo + 1) % cfg.jogos.length;
-      desenharJogo();
+      trocarJogoSuave();
     }, INTERVALO_JOGO_MS);
   }
 
@@ -305,33 +318,51 @@
       if (cardFocado()) { return; }       // o controle está no card: não troca debaixo dele
       vezDoPlacar = !vezDoPlacar;
       // Sequência: jogo A → destaque → jogo B → destaque → jogo C → ...
-      // O próximo jogo é desenhado enquanto o card do placar ainda está escondido.
-      if (vezDoPlacar && cfg.jogos.length > 1) { indiceJogo = (indiceJogo + 1) % cfg.jogos.length; desenharJogo(); }
+      // O jogo seguinte só é preparado DEPOIS que o placar saiu da tela (ver trocarSuave).
       layout();
     }, INTERVALO_INTERCALAR_MS);
   }
 
-  // Troca suave entre destaque e placar. Os dois cards têm o MESMO tamanho (676 x 610) e ficam no mesmo
-  // lugar, então a tela não pula: o card que sai some devagar (fade) e o outro aparece devagar no lugar.
-  var DURACAO_SAIR_MS = 450;
+  // Troca suave entre destaque e placar (cross-fade). Os dois cards têm o MESMO tamanho (676 x 610):
+  // o que entra é colocado POR CIMA do que sai, no mesmo lugar, e vai aparecendo (opacidade 0 -> 1) enquanto
+  // o de baixo continua inteiro. Assim nunca há um instante com a tela "vazia" no meio da troca, e nada pula.
+  var DURACAO_TROCA_MS = 900;
   var trocando = false;
+
+  function soltarSobreposicao(el) {
+    el.classList.remove('ds-sobre');
+    el.style.left = ''; el.style.top = ''; el.style.margin = '';
+  }
 
   function trocarSuave(sai, entra) {
     trocando = true;
     var focoNoQueSai = document.activeElement === sai;
-    sai.classList.add('ds-sumindo');                 // opacidade 1 -> 0 (transição do placar.css)
+    var saiaOPlacar = (sai === elCard);
+
+    // 1) o que entra fica por cima do que sai, começando invisível (sem transição)
+    entra.classList.add('ds-antes');
+    entra.classList.add('ds-sobre');
+    entra.style.margin = '0';
+    entra.style.left = sai.offsetLeft + 'px';
+    entra.style.top = sai.offsetTop + 'px';
+    entra.classList.remove('escondida');
+    void entra.offsetWidth;                          // o navegador registra o ponto de partida...
+    entra.classList.remove('ds-antes');              // ...e a transição leva a opacidade de 0 -> 1
+    elTela.classList.add('com-destaque');
+
+    // 2) ao fim do cross-fade: o de baixo some, o de cima vira o card normal da linha
     setTimeout(function () {
       sai.classList.add('escondida');
-      sai.classList.remove('ds-sumindo');
-      entra.classList.add('ds-antes');               // começa invisível, sem transição...
-      entra.classList.remove('escondida');
-      void entra.offsetWidth;                        // ...o navegador registra o ponto de partida...
-      entra.classList.remove('ds-antes');            // ...e a transição leva a opacidade de 0 -> 1
-      elTela.classList.add('com-destaque');
+      soltarSobreposicao(entra);
       if (focoNoQueSai) { entra.focus(); }
+      // O placar acabou de sair da tela: agora sim prepara o PRÓXIMO jogo (jogo A → destaque → jogo B...).
+      if (saiaOPlacar && cfg.jogos.length > 1) {
+        indiceJogo = (indiceJogo + 1) % cfg.jogos.length;
+        desenharJogo();
+      }
       trocando = false;
       layout();                                      // se algo mudou no meio da troca, acerta agora
-    }, DURACAO_SAIR_MS);
+    }, DURACAO_TROCA_MS + 60);
   }
 
   function layout() {

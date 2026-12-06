@@ -145,19 +145,24 @@
 .pl-pontos .bn-ponto { width: 12px; height: 12px; margin: 0 5px; }
 .pl-pontos .bn-ponto.sel { width: 32px; }
 
-/* Troca suave entre Destaque da semana e Placar (placar.js > trocarSuave).
-   Só a opacidade anima: o tamanho é o mesmo (676 x 610), então nada se mexe na tela. */
+/* Troca suave entre Destaque da semana e Placar (placar.js > trocarSuave): cross-fade.
+   O card que entra fica POR CIMA do que sai (mesmo lugar, mesmo tamanho 676 x 610) e vai aparecendo; o de baixo
+   continua inteiro até o fim. Só a opacidade anima, então nada se mexe na tela e não existe instante "vazio". */
 .destaque {
-  -webkit-transition: opacity 0.55s ease-in-out;
-  transition: opacity 0.55s ease-in-out;
+  -webkit-transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s, box-shadow 0.2s;
+  transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s, box-shadow 0.2s;
+  will-change: opacity;
 }
-.destaque.ds-sumindo {
-  opacity: 0;
-  -webkit-transition-duration: 0.45s;
-  transition-duration: 0.45s;
-}
+.destaque.ds-sobre { position: absolute; z-index: 2; }
 .destaque.ds-antes {
   opacity: 0;
   -webkit-transition: none;
   transition: none;
 }
+
+/* Troca de jogo com o placar sozinho na tela: o conteúdo some e volta devagar. */
+.pl-conteudo {
+  -webkit-transition: opacity 0.32s ease-in-out;
+  transition: opacity 0.32s ease-in-out;
+}
+.pl-conteudo.pl-trocando { opacity: 0; }

@@ -5,7 +5,8 @@
 //   banner_modo   "ambos" | "destaque" | "placar" | "intercalar"
 // Na TV o espaço da direita só cabe um card: com destaque e placar ligados ("ambos" ou "intercalar"),
 // os dois se revezam a cada 10 s, com fade suave (mesmo tamanho, sem pulo). Com mais de um jogo, o card troca de jogo a cada 6 s.
-// Os escudos vêm sozinhos da Wikipédia pelo nome do time (mesma lista do app Android + busca para times fora dela).
+// Os escudos vêm da cópia reduzida que a VPS guarda (config.js: ESCUDOS_URL); se a VPS não tiver, a TV busca sozinha na
+// Wikipédia pelo nome do time (mesma lista do app Android + busca para times fora dela).
 // Apertar OK no card abre a TV ao vivo.
 (function () {
   'use strict';
@@ -202,6 +203,17 @@
     return p;
   }
 
+  // Cópia do escudo na VPS (serviço vltv-escudos): pequena e sempre no ar. Se falhou há pouco, nem tenta (10 min).
+  var vpsFalhou = {};
+  function urlEscudoVps(nome) {
+    var base = VLTV.config && VLTV.config.ESCUDOS_URL;
+    var chave = normalizar(nome);
+    if (!base || !chave) { return ''; }
+    var f = vpsFalhou[chave];
+    if (f && new Date().getTime() - f < 10 * 60 * 1000) { return ''; }
+    return base + '?n=' + encodeURIComponent(texto(nome));
+  }
+
   // ── Desenho ───────────────────────────────────────────────────────
   function sigla(nome) {
     var partes = texto(nome).split(' ');
@@ -228,16 +240,29 @@
     l.img.classList.add('escondida');
     l.img.removeAttribute('src');
     var meu = nome;
-    escudo(nome).then(function (u) {
-      if (!u || l.nome.textContent !== meu) { return; }
+    function mostrar(u, aoFalhar) {
       l.img.onload = function () {
         if (l.nome.textContent !== meu) { return; }
         l.img.classList.remove('escondida');
         l.sigla.classList.add('escondida');
       };
-      l.img.onerror = function () { l.img.classList.add('escondida'); };
+      l.img.onerror = function () {
+        l.img.classList.add('escondida');
+        if (aoFalhar && l.nome.textContent === meu) { aoFalhar(); }
+      };
       l.img.src = u;
-    });
+    }
+    // Plano B: o caminho antigo (Wikipédia direto, com cache da TV).
+    function planoB() {
+      escudo(nome).then(function (u) {
+        if (!u || l.nome.textContent !== meu) { return; }
+        mostrar(u, null);
+      });
+    }
+    // 1º a cópia da VPS. Se ela não tiver (ou estiver fora do ar), cai no plano B e não insiste por 10 minutos.
+    var vps = urlEscudoVps(nome);
+    if (vps) { mostrar(vps, function () { vpsFalhou[normalizar(nome)] = new Date().getTime(); planoB(); }); }
+    else { planoB(); }
   }
 
   function desenharJogo() {

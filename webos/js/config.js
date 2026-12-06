@@ -98,6 +98,10 @@ VLTV.config = {
   // Capas de Filmes e Séries reduzidas e guardadas pela VPS (serviço vltv-capas). Vazio = a TV busca direto no servidor.
   CAPAS_URL: 'https://tv.vltvplay.tech/capa/',
 
+  // Escudos de clubes reduzidos e guardados pela VPS (serviço vltv-escudos). A TV pede a ela primeiro e só vai
+  // à Wikipédia se a VPS não tiver o escudo. Vazio = sempre direto na Wikipédia.
+  ESCUDOS_URL: 'https://tv.vltvplay.tech/escudo/',
+
   // TMDB (logos no lugar do nome na tela de detalhes). A chave NÃO fica no código: o GitHub Actions
   // troca o texto abaixo pelo Secret TMDB_API_KEY na hora de gerar o .ipk (veja build-webos.yml).
   // Sem o Secret, tudo funciona normalmente, só que sem logos (aparece o nome limpo).

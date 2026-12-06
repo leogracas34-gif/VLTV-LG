@@ -144,3 +144,20 @@
 }
 .pl-pontos .bn-ponto { width: 12px; height: 12px; margin: 0 5px; }
 .pl-pontos .bn-ponto.sel { width: 32px; }
+
+/* Troca suave entre Destaque da semana e Placar (placar.js > trocarSuave).
+   Só a opacidade anima: o tamanho é o mesmo (676 x 610), então nada se mexe na tela. */
+.destaque {
+  -webkit-transition: opacity 0.55s ease-in-out;
+  transition: opacity 0.55s ease-in-out;
+}
+.destaque.ds-sumindo {
+  opacity: 0;
+  -webkit-transition-duration: 0.45s;
+  transition-duration: 0.45s;
+}
+.destaque.ds-antes {
+  opacity: 0;
+  -webkit-transition: none;
+  transition: none;
+}

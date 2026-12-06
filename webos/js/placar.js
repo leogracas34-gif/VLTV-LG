@@ -4,7 +4,7 @@
 //   placar_jogos  lista JSON: [{ competition, team_home, team_away, date, time, channel, score, is_live, image_url }]
 //   banner_modo   "ambos" | "destaque" | "placar" | "intercalar"
 // Na TV o espaço da direita só cabe um card: com destaque e placar ligados ("ambos" ou "intercalar"),
-// os dois se revezam a cada 10 s. Com mais de um jogo, o card troca de jogo a cada 6 s.
+// os dois se revezam a cada 10 s, com fade suave (mesmo tamanho, sem pulo). Com mais de um jogo, o card troca de jogo a cada 6 s.
 // Os escudos vêm sozinhos da Wikipédia pelo nome do time (mesma lista do app Android + busca para times fora dela).
 // Apertar OK no card abre a TV ao vivo.
 (function () {
@@ -289,6 +289,7 @@
     if (cfg.jogos.length < 2) { return; }
     timerJogo = setInterval(function () {
       if (elCard.classList.contains('escondida')) { return; }
+      if (destaquePronto() && placarPronto()) { return; }   // revezando com o destaque: a sequência avança o jogo
       indiceJogo = (indiceJogo + 1) % cfg.jogos.length;
       desenharJogo();
     }, INTERVALO_JOGO_MS);
@@ -303,16 +304,50 @@
     timerIntercalar = setInterval(function () {
       if (cardFocado()) { return; }       // o controle está no card: não troca debaixo dele
       vezDoPlacar = !vezDoPlacar;
+      // Sequência: jogo A → destaque → jogo B → destaque → jogo C → ...
+      // O próximo jogo é desenhado enquanto o card do placar ainda está escondido.
+      if (vezDoPlacar && cfg.jogos.length > 1) { indiceJogo = (indiceJogo + 1) % cfg.jogos.length; desenharJogo(); }
       layout();
     }, INTERVALO_INTERCALAR_MS);
   }
 
+  // Troca suave entre destaque e placar. Os dois cards têm o MESMO tamanho (676 x 610) e ficam no mesmo
+  // lugar, então a tela não pula: o card que sai some devagar (fade) e o outro aparece devagar no lugar.
+  var DURACAO_SAIR_MS = 450;
+  var trocando = false;
+
+  function trocarSuave(sai, entra) {
+    trocando = true;
+    var focoNoQueSai = document.activeElement === sai;
+    sai.classList.add('ds-sumindo');                 // opacidade 1 -> 0 (transição do placar.css)
+    setTimeout(function () {
+      sai.classList.add('escondida');
+      sai.classList.remove('ds-sumindo');
+      entra.classList.add('ds-antes');               // começa invisível, sem transição...
+      entra.classList.remove('escondida');
+      void entra.offsetWidth;                        // ...o navegador registra o ponto de partida...
+      entra.classList.remove('ds-antes');            // ...e a transição leva a opacidade de 0 -> 1
+      elTela.classList.add('com-destaque');
+      if (focoNoQueSai) { entra.focus(); }
+      trocando = false;
+      layout();                                      // se algo mudou no meio da troca, acerta agora
+    }, DURACAO_SAIR_MS);
+  }
+
   function layout() {
+    if (trocando) { return; }                        // a troca em andamento chama layout() de novo ao terminar
     var d = destaquePronto();
     var p = placarPronto();
     if (d && p) { iniciarIntercalar(); } else { pararIntercalar(); vezDoPlacar = p; }
     var mostraD = d && (!p || !vezDoPlacar);
     var mostraP = p && (!d || vezDoPlacar);
+    var temD = !elDestaque.classList.contains('escondida');
+    var temP = !elCard.classList.contains('escondida');
+
+    // Um card está na tela e o outro vai entrar no lugar dele: troca com fade em vez de cortar seco.
+    if (temD && !temP && mostraP && !mostraD) { trocarSuave(elDestaque, elCard); return; }
+    if (temP && !temD && mostraD && !mostraP) { trocarSuave(elCard, elDestaque); return; }
+
     var focoNoDestaque = document.activeElement === elDestaque;
     var focoNoPlacar = document.activeElement === elCard;
 

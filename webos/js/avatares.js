@@ -32,6 +32,9 @@
 
   // Cada avatar: id (vai no perfil), nome (aparece na escolha), cores do fundo e o desenho (200 x 200).
   var LISTA = [
+    { id: 'cinza', nome: 'Cinza', c1: '#b9c0cc', c2: '#6b7280', d: function () {
+      return '<g transform="scale(0.390625)"><path d="M158 222 A34 34 0 0 0 226 222 Z" fill="#1a1a2e" transform="translate(-0 0)"/><path d="M286 222 A34 34 0 0 0 354 222 Z" fill="#1a1a2e"/><path d="M194 312 Q256 366 318 312" fill="none" stroke="#1a1a2e" stroke-width="17" stroke-linecap="round"/><ellipse cx="138" cy="290" rx="26" ry="15" fill="#fff" opacity="0.24"/><ellipse cx="374" cy="290" rx="26" ry="15" fill="#fff" opacity="0.24"/></g>';
+    } },
     { id: 'raposa', nome: 'Raposa', c1: '#ffa24d', c2: '#f97316', d: function () {
       return '<g transform="scale(0.390625)"><path d="M160 232 Q192 198 224 232" fill="none" stroke="#1a1a2e" stroke-width="17" stroke-linecap="round"/><path d="M288 232 Q320 198 352 232" fill="none" stroke="#1a1a2e" stroke-width="17" stroke-linecap="round"/><clipPath id="m"><path d="M144 292 Q256 462 368 292 Z"/></clipPath><path d="M144 292 Q256 462 368 292 Z" fill="#1a1a2e" stroke="#1a1a2e" stroke-width="10" stroke-linejoin="round"/><g clip-path="url(#m)"><ellipse cx="256" cy="388" rx="56" ry="34" fill="#f87171"/></g><ellipse cx="134" cy="282" rx="26" ry="15" fill="#fff" opacity="0.3"/><ellipse cx="378" cy="282" rx="26" ry="15" fill="#fff" opacity="0.3"/></g>';
     } },

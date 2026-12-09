@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <!-- Proteção de conteúdo: bloqueia plugins/objetos, troca de <base> e envio de formulários. O resto fica aberto de propósito
+       (os vídeos e listas vêm de servidores de qualquer endereço, http ou https). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src * http: https: ws: wss: data: blob: file: 'self' 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=1920, height=1080, initial-scale=1">
   <title>VLTV Play</title>
   <script>
@@ -594,6 +597,7 @@
   <script src="js/detalhes.js"></script>
   <script src="js/player.js"></script>
   <script src="js/sono.js"></script>
+  <script src="js/lib/qrcode.js"></script>
   <script src="js/ajustes.js"></script>
   <script src="js/vpsdados.js"></script>
   <script src="js/banner.js"></script>

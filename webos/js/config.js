@@ -7,7 +7,7 @@ VLTV.config = {
   VERSAO: '1.5.6',
 
   // Contato de suporte mostrado em Configurações > Sobre (ex: 'suporte@seudominio.com'). Vazio = não mostra.
-  SUPORTE: 'leandro_gracas@yahoo.com.br',
+  SUPORTE: 'suporte@vltvplay.tech',
 
   // Endereço da política de privacidade, mostrado em Configurações > Sobre (as lojas pedem esse link dentro do app).
   // Troque pelo endereço real da página no seu site.

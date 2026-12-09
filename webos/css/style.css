@@ -2361,3 +2361,9 @@ input::placeholder { color: #5f5f6b; }
 #aviso-perfil .botao-conf { width: 520px; }
 #aviso-perfil .confirma-botoes { flex-direction: column; align-items: center; max-height: 620px; overflow-y: auto; }
 #aviso-perfil .botao-conf + .botao-conf { margin-left: 0; margin-top: 22px; }
+
+/* QR Code do WhatsApp (Configurações > Sobre) */
+.cfg-qr { display: flex; flex-direction: row; align-items: center; padding: 18px 12px 10px; }
+.cfg-qr-img { width: 250px; height: 250px; flex: none; padding: 14px; box-sizing: border-box; background: #fff; border-radius: 18px; }
+.cfg-qr-img svg { display: block; width: 100%; height: 100%; }
+.cfg-qr-txt { margin-left: 40px; font-size: 30px; line-height: 1.45; color: var(--suave); }

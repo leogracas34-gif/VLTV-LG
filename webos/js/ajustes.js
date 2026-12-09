@@ -368,6 +368,53 @@
     texto('Reinicia o aplicativo e carrega tudo de novo (lista, categorias e licença). Novas versões do aplicativo chegam pela loja de aplicativos da TV. Pressione OK para atualizar.');
   }
 
+  // QR Code do WhatsApp de suporte: o cliente aponta a câmera do celular e a conversa já abre com o código da TV.
+  // Gerado aqui mesmo (biblioteca js/lib/qrcode.js), sempre a partir do número do config.js. Sem a biblioteca, simplesmente não aparece.
+  function qrWhatsapp(lic) {
+    try {
+      var numero = String(VLTV.config.SUPORTE_WHATSAPP || '').replace(/\D+/g, '');
+      if (!numero || typeof qrcode !== 'function') { return; }
+      var msg = 'Olá! Preciso de ajuda com o VLTV Play.' + (lic && lic.codigo ? ' Código da TV: ' + lic.codigo : '');
+      var qr = qrcode(0, 'M');
+      qr.addData('https://wa.me/' + numero + '?text=' + encodeURIComponent(msg));
+      qr.make();
+      var n = qr.getModuleCount();
+      var q = 2;                                   // borda branca (zona de silêncio) em módulos
+      var ns = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 ' + (n + q * 2) + ' ' + (n + q * 2));
+      svg.setAttribute('shape-rendering', 'crispEdges');
+      svg.setAttribute('aria-hidden', 'true');
+      var fundo = document.createElementNS(ns, 'rect');
+      fundo.setAttribute('width', n + q * 2);
+      fundo.setAttribute('height', n + q * 2);
+      fundo.setAttribute('fill', '#fff');
+      svg.appendChild(fundo);
+      var d = '';
+      for (var r = 0; r < n; r++) {
+        for (var c = 0; c < n; c++) {
+          if (qr.isDark(r, c)) { d += 'M' + (c + q) + ' ' + (r + q) + 'h1v1h-1z'; }
+        }
+      }
+      var caminho = document.createElementNS(ns, 'path');
+      caminho.setAttribute('d', d);
+      caminho.setAttribute('fill', '#000');
+      svg.appendChild(caminho);
+
+      var bloco = document.createElement('div');
+      bloco.className = 'cfg-qr';
+      var img = document.createElement('div');
+      img.className = 'cfg-qr-img';
+      img.appendChild(svg);
+      var txt = document.createElement('div');
+      txt.className = 'cfg-qr-txt';
+      txt.textContent = 'Aponte a câmera do celular para falar com o suporte pelo WhatsApp.';
+      bloco.appendChild(img);
+      bloco.appendChild(txt);
+      conteudo.appendChild(bloco);
+    } catch (e) { /* QR é só um extra: se falhar, o resto da tela continua igual */ }
+  }
+
   // ── Sobre o aplicativo ──
   function desenharSobre() {
     var rolagem = conteudo.scrollTop;
@@ -386,7 +433,7 @@
     }
     if (VLTV.platform && VLTV.platform.descricao) { linha('Aparelho', VLTV.platform.descricao); }
     if (cfg.SUPORTE) { linha('Suporte', cfg.SUPORTE); }
-    if (cfg.SUPORTE_WHATSAPP) { linha('WhatsApp', cfg.SUPORTE_WHATSAPP); }
+    if (cfg.SUPORTE_WHATSAPP) { linha('WhatsApp', cfg.SUPORTE_WHATSAPP); qrWhatsapp(lic); }
     if (cfg.POLITICA_PRIVACIDADE_URL) {
       // Inglês (padrão do app): página em inglês. Português: página em português.
       var base = String(cfg.POLITICA_PRIVACIDADE_URL).replace(/\/+$/, '');

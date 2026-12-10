@@ -231,6 +231,13 @@
   var fundoSessao = 0;
   var fundoAtivo = false;
   var FUNDO_TROCA_MS = 9000;
+  var FUNDO_TROCA_LEVE_MS = 14000;   // TV fraca: troca de capa mais espaçada
+  var FUNDO_AQUECER_MS = 900;        // TV fraca: tempo para a TV desenhar a capa por trás antes do fade
+
+  function tvLeve() { return !!(VLTV.protetor && VLTV.protetor.leve && VLTV.protetor.leve()); }
+
+  // TV fraca: pede a capa em tamanho menor (w780); se o servidor não tiver esse tamanho, volta para a original.
+  function capaLeve(url) { return String(url).replace(/\/t\/p\/w\d+\//, '/t/p/w780/'); }
 
   function embaralharUrls(a) {
     var r = a.slice(0);
@@ -243,21 +250,54 @@
 
   function proximoFundo(tentativa) {
     if (!fundoUrls.length || (tentativa || 0) > 4) { return; }
-    var url = fundoUrls[fundoPos % fundoUrls.length];
+    var base = fundoUrls[fundoPos % fundoUrls.length];
     fundoPos++;
+    var leve = tvLeve();
     var minha = fundoSessao;
-    var img = new Image();
-    img.onload = function () {
+
+    function mostrar(url) {
       if (minha !== fundoSessao || !fundoA || !fundoB) { return; }
       var novo = fundoVez ? fundoB : fundoA;
       var velho = fundoVez ? fundoA : fundoB;
-      novo.style.backgroundImage = 'url("' + url + '")';
-      novo.classList.add('on');
-      velho.classList.remove('on');
       fundoVez = fundoVez ? 0 : 1;
-    };
-    img.onerror = function () { if (minha === fundoSessao) { proximoFundo((tentativa || 0) + 1); } };
-    img.src = url;
+      novo.style.backgroundImage = 'url("' + url + '")';
+      if (!leve) {
+        novo.classList.add('on');
+        velho.classList.remove('on');
+        return;
+      }
+      // TV fraca: sem zoom, e a capa fica quase invisível (1%) por um instante para a TV desenhar a imagem inteira por trás.
+      // Só depois começa o fade, com a capa já pronta (sem aparecer em pedaços).
+      novo.style.webkitTransform = 'none';
+      novo.style.transform = 'none';
+      novo.style.webkitTransition = 'none';
+      novo.style.transition = 'none';
+      novo.style.opacity = '0.01';
+      setTimeout(function () {
+        novo.style.webkitTransition = '';
+        novo.style.transition = '';
+        novo.style.opacity = '';
+        if (minha !== fundoSessao) { return; }
+        novo.classList.add('on');
+        velho.classList.remove('on');
+        // Libera a capa que saiu (depois do fade) para não pesar na memória da TV.
+        setTimeout(function () {
+          if (minha === fundoSessao && !velho.classList.contains('on')) { velho.style.backgroundImage = 'none'; }
+        }, 2400);
+      }, FUNDO_AQUECER_MS);
+    }
+
+    function tentar(url) {
+      var img = new Image();
+      img.onload = function () { mostrar(url); };
+      img.onerror = function () {
+        if (minha !== fundoSessao) { return; }
+        if (url !== base) { tentar(base); } else { proximoFundo((tentativa || 0) + 1); }
+      };
+      img.src = url;
+    }
+
+    tentar(leve ? capaLeve(base) : base);
   }
 
   function iniciarFundo() {
@@ -272,7 +312,7 @@
       fundoPos = 0;
       proximoFundo(0);
       clearInterval(fundoTimer);
-      fundoTimer = setInterval(function () { proximoFundo(0); }, FUNDO_TROCA_MS);
+      fundoTimer = setInterval(function () { proximoFundo(0); }, tvLeve() ? FUNDO_TROCA_LEVE_MS : FUNDO_TROCA_MS);
     });
   }
 

@@ -45,6 +45,19 @@
     return (typeof k === 'string' && k.length > 10 && k.indexOf('__') !== 0) ? k : '';
   }
 
+  // TV mais fraca (webOS 4.x, navegador Chrome abaixo de 68, TVs até 2019): a capa só aparece depois de ser desenhada por trás,
+  // para não entrar piscando em partes. Em config.js dá para forçar com MODO_LEVE: true ou false; sem isso o app decide sozinho.
+  var AQUECER_MS = 900;
+
+  function leve() {
+    var c = cfg().MODO_LEVE;
+    if (c === true || c === false) { return c; }
+    var p = window.VLTV && VLTV.platform;
+    if (!p || !p.ehTV) { return false; }
+    if (p.chrome !== null && p.chrome !== undefined) { return p.chrome < 68; }
+    return p.ano !== null && p.ano !== undefined && p.ano <= 2019;
+  }
+
   function idioma() {
     return (window.VLTV && VLTV.idioma && VLTV.idioma.tmdb) ? VLTV.idioma.tmdb() : { lingua: 'pt-BR', regiao: 'BR', logos: 'pt' };
   }
@@ -461,20 +474,46 @@
         novo.generos.textContent = (it.generos || []).join(' • ');
         novo.linha.textContent = it.linha || '';
 
-        novo.el.classList.add('ativo');
-        velho.el.classList.remove('ativo');
-        if (!raiz.classList.contains('visivel')) {
-          raiz.classList.add('visivel');
-          setTimeout(function () { if (raiz && minhaSessao === sessao) { raiz.classList.remove('primeiro'); } }, 6000);
+        var revelar = function () {
+          if (!ativo || minhaSessao !== sessao) { return; }
+          novo.el.classList.add('ativo');
+          velho.el.classList.remove('ativo');
+          if (!raiz.classList.contains('visivel')) {
+            raiz.classList.add('visivel');
+            setTimeout(function () { if (raiz && minhaSessao === sessao) { raiz.classList.remove('primeiro'); } }, 6000);
+          }
+
+          // Libera a imagem da capa que acabou de sair (depois do fade) para não pesar na memória da TV.
+          setTimeout(function () {
+            if (minhaSessao === sessao && !velho.el.classList.contains('ativo')) { velho.fundo.style.backgroundImage = 'none'; }
+          }, 1800);
+
+          clearTimeout(timerTroca);
+          timerTroca = setTimeout(function () { mostrarProximo(minhaSessao, 0); }, TROCA_MS);
+        };
+
+        if (!leve()) { revelar(); return; }
+
+        // TV fraca: deixa a capa quase invisível (1%) por um instante, só para a TV desenhar a imagem inteira por trás.
+        // Depois a entrada suave (fade) começa com a capa já pronta, sem aparecer em pedaços.
+        var primeira = !raiz.classList.contains('visivel');
+        novo.el.style.webkitTransition = 'none';
+        novo.el.style.transition = 'none';
+        novo.el.style.opacity = '0.01';
+        if (primeira) {
+          raiz.style.webkitTransition = 'none';
+          raiz.style.transition = 'none';
+          raiz.style.opacity = '0.01';
         }
-
-        // Libera a imagem da capa que acabou de sair (depois do fade) para não pesar na memória da TV.
         setTimeout(function () {
-          if (minhaSessao === sessao && !velho.el.classList.contains('ativo')) { velho.fundo.style.backgroundImage = 'none'; }
-        }, 1800);
-
-        clearTimeout(timerTroca);
-        timerTroca = setTimeout(function () { mostrarProximo(minhaSessao, 0); }, TROCA_MS);
+          novo.el.style.webkitTransition = '';
+          novo.el.style.transition = '';
+          novo.el.style.opacity = '';
+          raiz.style.webkitTransition = '';
+          raiz.style.transition = '';
+          raiz.style.opacity = '';
+          revelar();
+        }, AQUECER_MS);
       });
     });
   }
@@ -603,5 +642,5 @@
     if (precisaAtualizar() && !montando) { setTimeout(function () { montar(); }, 6000); }   // a lista completa do protetor monta por trás
   }
 
-  VLTV.protetor = { aberto: function () { return ativo; }, fechar: fechar, capasRapidas: capasRapidas };
+  VLTV.protetor = { aberto: function () { return ativo; }, fechar: fechar, capasRapidas: capasRapidas, leve: leve };
 })();

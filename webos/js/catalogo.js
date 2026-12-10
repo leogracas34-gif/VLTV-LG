@@ -105,6 +105,17 @@
     el.appendChild(li);
   }
 
+  // Blocos cinza que pulsam no lugar do texto "Carregando..." nas listas laterais.
+  function esqueletoLista(el, n) {
+    esvaziar(el);
+    for (var i = 0; i < (n || 8); i++) {
+      var li = document.createElement('li');
+      li.className = 'esqueleto-linha';
+      li.appendChild(document.createElement('div'));
+      el.appendChild(li);
+    }
+  }
+
   function trocarFoco(novo) {
     foco = novo;
     painelCats.classList.toggle('ativo', foco === 'cat');
@@ -944,7 +955,7 @@
     tituloCats.textContent = cfg.titulo;
     tituloGrade.textContent = '';
     trocarFoco('cat');
-    mensagem(listaCats, 'Carregando categorias...');
+    esqueletoLista(listaCats, 9);
     mostrarEsqueleto();
 
     VLTV.sync.obter(tipo + '|cats', cfg.categorias)

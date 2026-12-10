@@ -116,6 +116,17 @@
     ul.appendChild(li);
   }
 
+  // Blocos cinza que pulsam no lugar do texto "Carregando..." enquanto os canais chegam.
+  function esqueletoLista(ul, n) {
+    esvaziar(ul);
+    for (var i = 0; i < (n || 8); i++) {
+      var li = document.createElement('li');
+      li.className = 'esqueleto-linha';
+      li.appendChild(document.createElement('div'));
+      ul.appendChild(li);
+    }
+  }
+
   function atualizarFoco() {
     painelCats.classList.toggle('ativo', foco === 'cat');
     painelCanais.classList.toggle('ativo', foco === 'canais');
@@ -393,7 +404,7 @@
     }
 
     canais = [];
-    mensagemLista(listaCanais, 'Carregando canais...');
+    esqueletoLista(listaCanais, 9);
     buscasDoUsuario++;   // enquanto o usuário espera, a sincronização em segundo plano dá passagem
     VLTV.api.canaisAoVivo(cat.category_id)
       .then(function (lista) {

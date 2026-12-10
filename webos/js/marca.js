@@ -18,6 +18,11 @@
   var originais = null;        // filhos originais do desenho (para voltar ao padrão)
   var urlAplicada = '';
   var cfg = {};
+  // Controle para NÃO mexer na tela durante a reprodução e para só mexer no que realmente mudou:
+  var aplicadas = {};          // cores que já estão no <html> agora (nome -> valor)
+  var ultimaAssinatura = null; // última configuração recebida do painel (texto), para ignorar repetidas
+  var segurando = false;       // true = canal/filme tocando: guarda a mudança e aplica só depois que sair
+  var precisa = false;         // true = chegou mudança enquanto segurava
 
   function ler() { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}') || {}; } catch (e) { return {}; } }
   function gravar(o) { try { localStorage.setItem(CHAVE, JSON.stringify(o)); } catch (e) { /* ignora */ } }
@@ -49,8 +54,21 @@
     function p(n) { return ('0' + Math.max(0, Math.min(255, n)).toString(16)).slice(-2); }
     return '#' + p(c[0]) + p(c[1]) + p(c[2]);
   }
-  function def(nome, valor) { raiz.style.setProperty(nome, valor); }
-  function tirar(nomes) { for (var i = 0; i < nomes.length; i++) { raiz.style.removeProperty(nomes[i]); } }
+  // Só escreve no <html> se o valor for diferente do que já está lá (mexer à toa refaz o desenho da tela inteira).
+  var NOMES_CORES = ['--destaque', '--destaque-claro', '--destaque-escuro', '--destaque-rgb', '--destaque-claro-rgb',
+    '--fundo', '--fundo-base', '--fundo-topo', '--logo-claro', '--logo-escuro', '--logo-nome'];
+  function def(nome, valor) {
+    if (aplicadas[nome] === valor) { return; }
+    aplicadas[nome] = valor;
+    raiz.style.setProperty(nome, valor);
+  }
+  function tirar(nomes) {
+    for (var i = 0; i < nomes.length; i++) {
+      if (aplicadas[nomes[i]] === undefined) { continue; }
+      delete aplicadas[nomes[i]];
+      raiz.style.removeProperty(nomes[i]);
+    }
+  }
 
   function aplicarCores(c) {
     var usar = noPeriodo(c.cor_inicio, c.cor_fim);
@@ -116,6 +134,8 @@
   // ── entrada principal: recebe o que o painel mandou (ou o que ficou guardado) ──
   function aplicar(c) {
     cfg = c || {};
+    if (segurando) { precisa = true; return; }   // tocando canal/filme: a tela não é mexida agora
+    precisa = false;
     grupo = grupo || document.getElementById('vlx-marca');
     guardarOriginal();
     aplicarCores(cfg);
@@ -131,14 +151,26 @@
     receber: function (v) {                         // chamado pelo licenca.js a cada consulta ao painel
       var c = {}, k = ['cor_destaque', 'cor_fundo', 'cor_inicio', 'cor_fim', 'cor_logo', 'logo_url', 'logo', 'logo_inicio', 'logo_fim', 'aviso_inicio', 'aviso_ate'];
       for (var i = 0; i < k.length; i++) { if (v && v[k[i]]) { c[k[i]] = v[k[i]]; } }
+      var assinatura = JSON.stringify(c);
+      if (assinatura === ultimaAssinatura) { return; }   // nada mudou no painel: não mexe em nada
+      ultimaAssinatura = assinatura;
       gravar(c);
       aplicar(c);
+    },
+    // true = canal ou filme tocando: mudanças do painel ficam guardadas e NÃO mexem na tela (o vídeo não engasga).
+    // false = saiu da reprodução: se chegou mudança, ela é aplicada agora (antes de a próxima tela aparecer).
+    segurar: function (ligado) {
+      var antes = segurando;
+      segurando = !!ligado;
+      if (antes && !segurando) { aplicar(cfg); }
     },
     campanhaVale: campanhaVale,
     reaplicar: function () { aplicar(cfg); }
   };
 
   // Ao abrir: usa o último que ficou guardado (sem piscar a cor/logo antigas) e confere as datas de hora em hora.
-  aplicar(ler());
-  setInterval(function () { aplicar(cfg); }, 3600 * 1000);
+  cfg = ler();
+  ultimaAssinatura = JSON.stringify(cfg);
+  aplicar(cfg);
+  setInterval(function () { aplicar(cfg); }, 3600 * 1000);   // só confere as datas: se nada mudou, não escreve nada
 }());

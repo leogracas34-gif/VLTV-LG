@@ -109,6 +109,9 @@
 
   // ── Telas ─────────────────────────────────────────────────────────
   function mostrarTela(nome) {
+    // Cor do painel: durante canal/filme tocando a TV não mexe na tela (o vídeo não pode engasgar).
+    // Ao sair da reprodução, a cor nova (se chegou) é aplicada AGORA, antes da próxima tela aparecer.
+    if (VLTV.marca && VLTV.marca.segurar) { VLTV.marca.segurar(nome === 'player' || nome === 'live'); }
     Object.keys(telas).forEach(function (n) {
       telas[n].classList.toggle('escondida', n !== nome);
     });
@@ -1196,7 +1199,18 @@
   }
   setInterval(vigiarLicenca, VIGIA_MS);
   // Parado na Home: a cada 5 segundos confere o painel (destaque da semana ligado/desligado, campanha, cores).
-  setInterval(function () { if (telaAtual === 'home') { VLTV.licenca.aplicarVisual(); } }, 5000);
+  // Fora da Home também confere as cores (a cada 15 s; tocando canal/filme a cada 30 s, só guarda e não mexe na tela).
+  // Assim, quando você volta para a Home a cor nova já está aplicada e a tela aparece de imediato.
+  var ultimaCor = 0;
+  setInterval(function () {
+    if (telaAtual === 'home') { VLTV.licenca.aplicarVisual(); return; }
+    if (TELAS_SEM_VIGIA.indexOf(telaAtual) !== -1) { return; }
+    var n = new Date().getTime();
+    var espera = (telaAtual === 'player' || telaAtual === 'live') ? 30000 : 15000;
+    if (n - ultimaCor < espera) { return; }
+    ultimaCor = n;
+    VLTV.licenca.aplicarVisual(true);
+  }, 5000);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { vigiarLicenca(); }
   });

@@ -212,10 +212,11 @@
 
   // ── Visual remoto (cores, logo, campanha) ──
   var ultimoVisual = 0;
-  function aplicarVisual() {
+  // soCores = true: consulta feita fora da Home (menus, filmes, canais...): só pega cores/logo, sem mexer em destaque e campanha.
+  function aplicarVisual(soCores) {
     // No máximo uma consulta a cada 3 s (a Home chama sempre que você volta para ela); no intervalo, só reconfere o destaque.
     var agora = new Date().getTime();
-    if (agora - ultimoVisual < 3000) { if (VLTV.destaque) { VLTV.destaque.atualizar(); } return; }
+    if (agora - ultimoVisual < 3000) { if (!soCores && VLTV.destaque) { VLTV.destaque.atualizar(); } return; }
     ultimoVisual = agora;
     // "?_=" evita pegar uma resposta velha guardada pela TV (o servidor deixa guardar por 5 minutos):
     // sem isso, um destaque desligado no painel continuava ligado.
@@ -227,6 +228,7 @@
       // cores, logo e datas (agendamento): tudo tratado em js/marca.js
       if (VLTV.marca) { VLTV.marca.receber(v); }
       VLTV.visual = v;
+      if (soCores === true) { return; }
       if (VLTV.destaque) { VLTV.destaque.atualizar(); }   // destaque da semana ligado/desligado pelo painel
       var faixa = document.getElementById('faixa-campanha');
       if (faixa) {

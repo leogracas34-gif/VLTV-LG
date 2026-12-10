@@ -32,7 +32,7 @@
   color: #fff;
   box-shadow: 0 -3px 12px rgba(0, 0, 0, .35);
 }
-.celula .selo-novo, .celula .selo-breve { background: #e50914; }
+.celula .selo-novo, .celula .selo-breve { background: var(--destaque); }
 .celula .selo-rec { background: #4358f0; }
 
 /* ── Capas sem o nome embaixo (igual à Netflix): a capa do painel já traz o título escrito na imagem.

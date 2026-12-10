@@ -150,3 +150,10 @@
 .tela-topo.com-banner .tile .tile-ic { top: 44px; width: 72px; height: 72px; right: 36px; }
 .tile:focus .tile-ic,
 .tile:not([disabled]):hover .tile-ic { opacity: 1; }
+
+
+/* ── Marca azul: "PLAY" do nome da marca em azul fixo (carregamento, login, licença, home, vazio e protetor de tela) ── */
+.logo-vl .vl-nome span,
+#tela-home .logo-pequeno .logo-nome span,
+.bn-vazio-nome span,
+.pt-marca-nome span { color: var(--logo-nome, #60a5fa) !important; }

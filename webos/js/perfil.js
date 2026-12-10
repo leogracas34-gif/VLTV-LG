@@ -44,10 +44,10 @@
     '#aviso-perfil .pf-marca{position:absolute;z-index:2;top:46px;left:64px;display:flex;flex-direction:column;align-items:center;}' +
     '#aviso-perfil .pf-marca svg{display:block;width:64px;height:64px;}' +
     '#aviso-perfil .pf-marca-nome{margin-top:6px;padding-left:5px;font-size:19px;font-weight:800;letter-spacing:5px;color:#fff;}' +
-    '#aviso-perfil .pf-marca-nome span{color:var(--destaque-claro,#ff4b55);}' +
+    '#aviso-perfil .pf-marca-nome span{color:var(--destaque-claro,#60a5fa);}' +
     '/* esquerda: perfil em foco, grande */' +
     '#aviso-perfil .pf-esq{position:absolute;z-index:2;left:150px;top:210px;width:640px;text-align:center;}' +
-    '#aviso-perfil .pf-grande{width:330px;height:330px;margin:0 auto;padding:10px;border-radius:18%;box-sizing:border-box;background:linear-gradient(135deg,#ff4b55,#a50c16);box-shadow:0 0 90px rgba(var(--destaque-rgb),.5);-webkit-animation:pfTroca .3s ease both;animation:pfTroca .3s ease both;}' +
+    '#aviso-perfil .pf-grande{width:330px;height:330px;margin:0 auto;padding:10px;border-radius:18%;box-sizing:border-box;background:linear-gradient(135deg,#60a5fa,#1d3fbf);box-shadow:0 0 90px rgba(var(--destaque-rgb),.5);-webkit-animation:pfTroca .3s ease both;animation:pfTroca .3s ease both;}' +
     '#aviso-perfil .pf-grande .perfil-avatar{width:310px;height:310px;border:0;box-shadow:none;border-radius:18%;font-size:130px;}' +
     '#aviso-perfil .pf-grande-mais{width:310px;height:310px;border-radius:18%;display:flex;align-items:center;justify-content:center;font-size:170px;font-weight:300;color:#fff;background:#1a1a24;}' +
     '#aviso-perfil .pf-gnome{margin-top:36px;font-size:70px;font-weight:800;letter-spacing:-1px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 4px 24px rgba(0,0,0,.6);}' +
@@ -58,12 +58,12 @@
     '@keyframes pfEntra{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:translateX(0);}}' +
     '/* direita: título + lista de perfis */' +
     '#aviso-perfil .pf-dir{position:absolute;z-index:2;left:900px;top:150px;width:880px;}' +
-    '#aviso-perfil .pf-eyebrow{font-size:24px;font-weight:800;letter-spacing:9px;color:var(--destaque-claro,#ff4b55);}' +
+    '#aviso-perfil .pf-eyebrow{font-size:24px;font-weight:800;letter-spacing:9px;color:var(--destaque-claro,#60a5fa);}' +
     '#aviso-perfil h2{margin:10px 0 18px;font-size:54px;font-weight:800;color:#f5f5f7;letter-spacing:0;text-shadow:0 4px 26px rgba(0,0,0,.65);}' +
     '#aviso-perfil .perfil-lista{position:relative;display:block;margin:0 -24px;padding:14px 24px;max-height:616px;overflow:hidden;}' +
     '#aviso-perfil .perfil-card{position:relative;display:flex;flex-direction:row;align-items:center;width:100%;height:112px;margin:0 0 14px;padding:0 34px;box-sizing:border-box;text-align:left;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.08);border-radius:26px;color:#d2d2dc;font-family:var(--fonte);outline:none;-webkit-transition:background .18s ease,box-shadow .18s ease;transition:background .18s ease,box-shadow .18s ease;}' +
     '#aviso-perfil .perfil-lista.entra .perfil-card{-webkit-animation:pfEntra .38s ease both;animation:pfEntra .38s ease both;}' +
-    '#aviso-perfil .perfil-card.foco{color:#fff;border-color:transparent;background:linear-gradient(90deg,rgba(229,9,20,.92),rgba(140,8,20,.78));box-shadow:0 18px 50px rgba(var(--destaque-rgb),.35);}' +
+    '#aviso-perfil .perfil-card.foco{color:#fff;border-color:transparent;background:linear-gradient(90deg,rgba(37,99,235,.92),rgba(29,63,191,.78));box-shadow:0 18px 50px rgba(var(--destaque-rgb),.35);}' +
     '/* avatares: quadrados com cantos suaves (o mesmo desenho, em qualquer tamanho) */' +
     '.perfil-avatar,.perfil-mini{position:relative;border-radius:18%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;color:#fff;box-sizing:border-box;flex:none;background-origin:border-box;text-shadow:0 3px 10px rgba(0,0,0,.28);}' +
     '.perfil-avatar img,.perfil-mini img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;}' +
@@ -75,7 +75,7 @@
     '#aviso-perfil .pf-dir-seta{font-size:36px;font-weight:700;opacity:0;}' +
     '#aviso-perfil .perfil-card.foco .pf-dir-seta{opacity:1;}' +
     '#aviso-perfil .perfil-card.mais{background:transparent;border:2px dashed rgba(255,255,255,.22);}' +
-    '#aviso-perfil .perfil-card.mais.foco{border:2px solid transparent;background:linear-gradient(90deg,rgba(229,9,20,.92),rgba(140,8,20,.78));}' +
+    '#aviso-perfil .perfil-card.mais.foco{border:2px solid transparent;background:linear-gradient(90deg,rgba(37,99,235,.92),rgba(29,63,191,.78));}' +
     '#aviso-perfil .pf-mais-ic{width:84px;height:84px;border-radius:18%;flex:none;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:300;color:#fff;background:rgba(255,255,255,.1);}' +
     '#aviso-perfil .perfil-card.mais.foco .pf-mais-ic{background:rgba(255,255,255,.22);}' +
     '#aviso-perfil .perfil-gerenciar{margin-top:14px;padding:12px 34px;font-size:24px;font-weight:700;font-family:var(--fonte);color:#d8d8e0;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.28);border-radius:999px;outline:none;}' +
@@ -83,10 +83,10 @@
     '#aviso-perfil .aviso-sub{position:absolute;z-index:2;bottom:44px;left:150px;right:auto;text-align:left;font-size:25px;color:#a8a8b6;margin:0;text-shadow:0 2px 10px rgba(0,0,0,.8);}' +
     '/* formulário (criar/editar): painel único por cima das capas */' +
     '#aviso-perfil .perfil-form{position:absolute;z-index:3;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 38%,rgba(10,10,15,.98) 0%,rgba(4,4,7,.99) 75%);}' +
-    '#aviso-perfil .perfil-form h3{position:absolute;top:104px;left:0;right:0;text-align:center;margin:0;font-size:24px;font-weight:800;letter-spacing:9px;color:var(--destaque-claro,#ff4b55);text-transform:uppercase;}' +
+    '#aviso-perfil .perfil-form h3{position:absolute;top:104px;left:0;right:0;text-align:center;margin:0;font-size:24px;font-weight:800;letter-spacing:9px;color:var(--destaque-claro,#60a5fa);text-transform:uppercase;}' +
     '#aviso-perfil .pf-painel{position:absolute;top:176px;left:210px;width:1500px;height:690px;display:flex;flex-direction:row;border-radius:40px;background:linear-gradient(180deg,rgba(24,24,32,.95),rgba(12,12,18,.97));border:2px solid rgba(255,255,255,.12);box-shadow:0 40px 100px rgba(0,0,0,.7);}' +
     '#aviso-perfil .pf-prev{width:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:2px solid rgba(255,255,255,.08);}' +
-    '#aviso-perfil .pf-anel{width:276px;height:276px;padding:8px;box-sizing:border-box;border-radius:18%;background:linear-gradient(135deg,#ff4b55,#a50c16);box-shadow:0 0 70px rgba(var(--destaque-rgb),.45);}' +
+    '#aviso-perfil .pf-anel{width:276px;height:276px;padding:8px;box-sizing:border-box;border-radius:18%;background:linear-gradient(135deg,#60a5fa,#1d3fbf);box-shadow:0 0 70px rgba(var(--destaque-rgb),.45);}' +
     '#aviso-perfil .pf-anel .perfil-avatar{width:260px;height:260px;border:0;box-shadow:none;font-size:120px;}' +
     '#aviso-perfil .pf-prev-nome{margin-top:28px;max-width:440px;font-size:44px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     '#aviso-perfil .pf-prev-sub{margin-top:6px;font-size:24px;color:#a8a8b6;}' +
@@ -98,21 +98,21 @@
     '#aviso-perfil .pf-troca small{display:block;margin-top:2px;font-size:21px;font-weight:500;color:#9c9ca8;}' +
     '#aviso-perfil .pf-chave{position:relative;width:84px;height:44px;flex:none;border-radius:22px;background:rgba(255,255,255,.18);}' +
     '#aviso-perfil .pf-chave i{position:absolute;top:4px;left:4px;width:36px;height:36px;border-radius:50%;background:#fff;-webkit-transition:left .15s ease;transition:left .15s ease;}' +
-    '#aviso-perfil .pf-chave.on{background:#e50914;}' +
+    '#aviso-perfil .pf-chave.on{background:#2563eb;}' +
     '#aviso-perfil .pf-chave.on i{left:44px;}' +
     '/* grade de avatares (6 por linha): setas andam, OK confirma o avatar em destaque */' +
     '#aviso-perfil .pf-campo.pf-faixa{display:flex;flex-direction:row;flex-wrap:wrap;width:700px;height:auto;margin-top:6px;padding:6px 8px;border-color:transparent;background:transparent;-webkit-transition:none;transition:none;}' +
     '#aviso-perfil .pf-campo.pf-faixa.foco{border-color:transparent;background:transparent;box-shadow:none;}' +
     '#aviso-perfil .pf-av{position:relative;width:92px;height:92px;margin:7px 10px;border-radius:18%;overflow:hidden;border:5px solid transparent;box-sizing:border-box;opacity:.65;flex:none;}' +
     '#aviso-perfil .pf-av img{position:absolute;top:0;left:0;width:100%;height:100%;}' +
-    '#aviso-perfil .pf-av.sel{opacity:1;border-color:#ff4b55;}' +
+    '#aviso-perfil .pf-av.sel{opacity:1;border-color:#60a5fa;}' +
     '#aviso-perfil .pf-faixa.foco .pf-av.sel{border-color:#fff;box-shadow:0 0 0 4px rgba(var(--destaque-rgb),.8);}' +
     '#aviso-perfil .pf-msg{height:34px;margin-top:8px;font-size:25px;color:#ff8a92;}' +
     '/* barra de botões embaixo */' +
     '#aviso-perfil .pf-barra{position:absolute;top:904px;left:0;right:0;display:flex;flex-direction:row;justify-content:center;align-items:center;}' +
     '#aviso-perfil .pf-barra .pf-campo{display:block;width:auto;height:76px;margin:0 13px;padding:0 58px;border-radius:999px;font-size:30px;text-align:center;}' +
-    '#aviso-perfil .pf-campo.salvar{background:#e50914;background:-webkit-linear-gradient(left,#e50914,#b20710);background:linear-gradient(90deg,#e50914,#b20710);border-color:transparent;}' +
-    '#aviso-perfil .pf-campo.salvar.foco{border-color:#fff;background:#ff4b55;}' +
+    '#aviso-perfil .pf-campo.salvar{background:#2563eb;background:-webkit-linear-gradient(left,#2563eb,#1d4ed8);background:linear-gradient(90deg,#2563eb,#1d4ed8);border-color:transparent;}' +
+    '#aviso-perfil .pf-campo.salvar.foco{border-color:#fff;background:#60a5fa;}' +
     '#aviso-perfil .pf-campo.apagar{margin-left:56px;color:#ff8a92;border-color:rgba(255,138,146,.35);}' +
     /* botão de perfil no canto de cima da Home (ao lado da engrenagem): só o avatar. A seta aparece com o foco, como na Netflix. */
     '.topo-direita .btn-perfil{position:relative;display:inline-flex;align-items:center;justify-content:center;height:66px;margin-right:14px;padding:0 4px 0 6px;box-sizing:border-box;' +

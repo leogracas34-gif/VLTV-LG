@@ -72,7 +72,7 @@
   margin-bottom: 19px;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
 }
-.pt-marca-nome span { color: var(--destaque-claro, #ff4b55); }
+.pt-marca-nome span { color: var(--destaque-claro, #60a5fa); }
 /* Logo VL em cima e o nome embaixo (o tamanho do texto vem de protetor.js; a logo acompanha em "em") */
 .pt-marca-peq, .pt-marca {
   display: -webkit-flex; display: flex;

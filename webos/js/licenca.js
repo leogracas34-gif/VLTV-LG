@@ -224,14 +224,13 @@
       var v = r.json || {};
       var raiz = document.documentElement;
       function cor(x) { return /^#[0-9A-Fa-f]{3,8}$/.test(x || ''); }
-      if (cor(v.cor_destaque)) { raiz.style.setProperty('--destaque', v.cor_destaque); raiz.style.setProperty('--destaque-claro', v.cor_destaque); }
-      if (cor(v.cor_fundo)) { raiz.style.setProperty('--fundo', v.cor_fundo); }
+      // cores, logo e datas (agendamento): tudo tratado em js/marca.js
+      if (VLTV.marca) { VLTV.marca.receber(v); }
       VLTV.visual = v;
       if (VLTV.destaque) { VLTV.destaque.atualizar(); }   // destaque da semana ligado/desligado pelo painel
       var faixa = document.getElementById('faixa-campanha');
       if (faixa) {
-        var ate = v.aviso_ate ? new Date(v.aviso_ate + 'T23:59:59') : null;
-        var vale = v.aviso_texto && (!ate || ate.getTime() >= new Date().getTime());
+        var vale = VLTV.marca ? VLTV.marca.campanhaVale(v) : !!v.aviso_texto;   // período: aviso_inicio até aviso_ate
         faixa.textContent = vale ? ((v.aviso_titulo ? v.aviso_titulo + ' — ' : '') + v.aviso_texto) : '';
         // a cor da campanha vira só o detalhe lateral da faixa (o fundo fica discreto, escuro)
         faixa.style.setProperty('--aviso-cor', cor(v.aviso_cor) ? v.aviso_cor : '');

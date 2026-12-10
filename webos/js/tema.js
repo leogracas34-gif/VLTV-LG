@@ -1,7 +1,7 @@
 // VLTV Play | Tema: fundo do aplicativo e cor dos painéis.
 // Escolha em Configurações > Tema do aplicativo. A escolha fica guardada na TV (não some ao limpar o cache).
 // "Padrão" é exatamente o visual de sempre: nenhuma regra extra é aplicada. Os outros temas ficam em css/temas.css.
-// A cor de destaque (vermelho) continua sendo a do painel ADM; o tema só muda o fundo e os painéis.
+// A cor de destaque (azul) continua sendo a do painel ADM; o tema só muda o fundo e os painéis.
 // Este arquivo é carregado no <head>, antes da primeira tela aparecer, para o fundo já nascer certo.
 window.VLTV = window.VLTV || {};
 
@@ -17,7 +17,7 @@ window.VLTV = window.VLTV || {};
   // previa: [cor do brilho 1, cor do brilho 2, topo, base, painel] (só para a miniatura em Configurações).
   // Os valores de verdade estão em css/temas.css; mantenha as duas listas parecidas.
   var LISTA = [
-    { codigo: 'padrao',     nome: 'Padrão',      previa: ['229,9,20',    '70,90,200',  '#101018', '#09090d', '#141416'] },
+    { codigo: 'padrao',     nome: 'Padrão',      previa: ['37,99,235',   '99,102,241', '#0c1224', '#070a15', '#141416'] },
     { codigo: 'meia-noite', nome: 'Meia-noite',  previa: ['37,99,235',   '14,165,233', '#0b1020', '#070a14', '#101524'] },
     { codigo: 'violeta',    nome: 'Violeta',     previa: ['139,92,246',  '236,72,153', '#120d1f', '#0a0710', '#17121f'] },
     { codigo: 'esmeralda',  nome: 'Esmeralda',   previa: ['16,185,129',  '20,184,166', '#07140f', '#050b09', '#0f1814'] },

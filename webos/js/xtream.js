@@ -83,7 +83,7 @@
 
     return VLTV.http.fetchComTimeout(url, VLTV.config.LOGIN_TIMEOUT_MS)
       .then(function (r) {
-        if (!r.ok) { return { estado: 'erro', base: base }; }
+        if (!r.ok) { return { estado: 'erro', base: base, http: r.status }; }
         return r.text();
       })
       .then(function (corpo) {
@@ -110,6 +110,31 @@
   // listaServidores (opcional) substitui a lista da VPS (parceiro e Xtream manual).
   // Resolve com { estado, base, info, teste }.
   function login(user, pass, dnsPreferido, listaServidores) {
+    var porGateway = !(Array.isArray(listaServidores) && listaServidores.length > 0);
+    return loginUmaVez(user, pass, dnsPreferido, listaServidores).then(function (res) {
+      // Conta do VLTV Play (pelo gateway): se o DNS de origem do login mudou na VPS, o gateway pode ainda estar com o
+      // endereço antigo e responder "usuário ou senha incorretos" ou erro do servidor. Pede para a VPS conferir o painel
+      // na mesma hora (a mesma conferência que ela já faz quando um canal falha) e tenta de novo UMA vez.
+      // Sem internet (sem resposta nenhuma) não repete, para não deixar o cliente esperando à toa.
+      var vale = res && (res.estado === 'invalido' || (res.estado === 'erro' && res.http));
+      if (!porGateway || !vale) { return res; }
+      return forcarConferencia(user, pass).then(function () {
+        return loginUmaVez(user, pass, dnsPreferido, listaServidores);
+      });
+    });
+  }
+
+  // Pede à VPS (gateway) que reconfira agora em qual painel/servidor está este login. Nunca falha: no pior caso, só espera.
+  function forcarConferencia(user, pass) {
+    var url = VLTV.dns.gateway() + '/player_api.php?username=' + encodeURIComponent(user) +
+      '&password=' + encodeURIComponent(pass) + '&action=vltv_painel&falha=1';
+    return VLTV.http.fetchComTimeout(url, 8000).then(
+      function (r) { return r.text().then(null, function () { return ''; }); },
+      function () { return ''; }
+    );
+  }
+
+  function loginUmaVez(user, pass, dnsPreferido, listaServidores) {
     var servidores = Array.isArray(listaServidores) && listaServidores.length > 0
       ? listaServidores.slice()
       : VLTV.dns.lista();

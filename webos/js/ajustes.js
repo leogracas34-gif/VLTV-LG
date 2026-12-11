@@ -34,6 +34,10 @@
   var acoes = null;
   var mac = '';
   var macCarregado = false;
+  var alvo = conteudo;     // onde linha()/texto() escrevem (em "Sobre" é a camada que desliza)
+  var desl = 0;            // quanto a camada de "Sobre" já subiu, em px
+  var camada = null;       // camada que desliza em "Sobre" (rolagem por transform: fluida na TV)
+  var PAD_SOBRE = 20 + 96; // padding de cima + de baixo da área rolável (ver .cfg-conteudo.cfg-rolavel)
 
   function esvaziar(el) { while (el.firstChild) { el.removeChild(el.firstChild); } }
 
@@ -105,14 +109,14 @@
     b.textContent = valor;
     l.appendChild(a);
     l.appendChild(b);
-    conteudo.appendChild(l);
+    alvo.appendChild(l);
   }
 
   function texto(t) {
     var p = document.createElement('div');
     p.className = 'cfg-texto';
     p.textContent = t;
-    conteudo.appendChild(p);
+    alvo.appendChild(p);
   }
 
   function desenharInfo() {
@@ -158,7 +162,9 @@
   function desenharDireita() {
     tirarDica();
     conteudo.classList.remove('cfg-rolavel', 'cfg-foco');
-    conteudo.scrollTop = 0;
+    alvo = conteudo;
+    camada = null;
+    desl = 0;
     var item = ITENS[idx];
     titulo.textContent = item.nome;
     if (item.id === 'info') {
@@ -438,17 +444,21 @@
       txt.textContent = 'Aponte a câmera do celular para falar com o suporte pelo WhatsApp.';
       bloco.appendChild(img);
       bloco.appendChild(txt);
-      conteudo.appendChild(bloco);
+      alvo.appendChild(bloco);
     } catch (e) { /* QR é só um extra: se falhar, o resto da tela continua igual */ }
   }
 
   // ── Sobre o aplicativo ──
   function desenharSobre() {
-    var rolagem = conteudo.scrollTop;
+    var rolagem = desl;
     tirarDica();
     esvaziar(conteudo);
     conteudo.classList.add('cfg-rolavel');
     conteudo.classList.toggle('cfg-foco', foco === 'dir');
+    camada = document.createElement('div');
+    camada.className = 'cfg-camada';
+    conteudo.appendChild(camada);
+    alvo = camada;
     var cfg = VLTV.config;
     linha('Aplicativo', 'VLTV Play');
     linha('Tipo', 'Reprodutor de mídia');
@@ -468,7 +478,9 @@
       linha('Política de privacidade', base + (ingles ? '/en/' : '/'));
     }
     texto('O VLTV Play é apenas um reprodutor de mídia. Ele não vende, não comercializa e não oferece canais, filmes, séries ou listas, e em hipótese alguma pratica ou incentiva pirataria. Para usar o aplicativo, você precisa ter um serviço contratado por conta própria com um provedor da sua preferência. O aplicativo apenas reproduz esse conteúdo.');
-    if (foco === 'dir') { rolagem = conteudo.scrollTop = Math.max(0, rolagem); }
+    alvo = conteudo;
+    desl = Math.max(0, Math.min(rolagem, maxSobre()));
+    aplicarDesl(false);
     var dica = document.createElement('div');
     dica.className = 'cfg-dica';
     dica.id = 'cfg-dica';
@@ -477,10 +489,26 @@
   }
 
   // Rola o texto de "Sobre o aplicativo" (setas ↑ ↓ ou roda do Magic Remote).
+  // A rolagem é feita movendo uma camada com transform (a TV desenha isso na placa de vídeo, sem repintar o texto
+  // e o QR Code a cada passo). Rolar o próprio elemento (scrollTop + scroll-behavior) é que dava a sensação de travar.
+  function maxSobre() {
+    if (!camada) { return 0; }
+    return Math.max(0, camada.offsetHeight + PAD_SOBRE - conteudo.clientHeight);
+  }
+
+  function aplicarDesl(animar) {
+    if (!camada) { return; }
+    var t = 'translate3d(0,' + (-desl) + 'px,0)';
+    camada.style.webkitTransition = animar ? '-webkit-transform 0.2s ease-out' : 'none';
+    camada.style.transition = animar ? 'transform 0.2s ease-out' : 'none';
+    camada.style.webkitTransform = t;
+    camada.style.transform = t;
+  }
+
   function rolarSobre(delta) {
-    conteudo.scrollTop = Math.max(0, conteudo.scrollTop + delta);
+    desl = Math.max(0, Math.min(maxSobre(), desl + delta));
+    aplicarDesl(true);
     atualizarDica();
-    setTimeout(atualizarDica, 500);     // a rolagem é suave: confere de novo quando ela termina (para mostrar "Fim do texto")
   }
 
   // Tira o aviso de rolagem (ele fica no painel, fora do conteúdo, então precisa ser removido ao trocar de item).
@@ -492,9 +520,9 @@
   function atualizarDica() {
     var d = $('cfg-dica');
     if (!d) { return; }
-    var maximo = conteudo.scrollHeight - conteudo.clientHeight;
-    var temMais = conteudo.scrollTop < maximo - 4;
-    var temAcima = conteudo.scrollTop > 4;
+    var maximo = maxSobre();
+    var temMais = desl < maximo - 4;
+    var temAcima = desl > 4;
     if (maximo <= 4) { d.textContent = ''; d.style.display = 'none'; return; }
     d.style.display = 'block';
     d.textContent = foco === 'dir'
@@ -588,6 +616,9 @@
 
   function marcar() {
     lis.forEach(function (li, i) { li.classList.toggle('sel', i === idx); });
+    // O menu tem mais itens do que cabem na altura da TV: a lista precisa rolar junto com o foco
+    // (antes só rolava a coluna de fora, e "Atualizar o aplicativo" e "Sobre" ficavam escondidos).
+    if (lis[idx]) { VLTV.rolar(lis[idx]); }
     desenharDireita();
   }
 
@@ -682,6 +713,7 @@
     idx = 0;
     foco = 'menu';
     esvaziar(menu);
+    menu.scrollTop = 0;
     lis = ITENS.map(function (item) {
       var li = document.createElement('li');
       var nome = document.createElement('span');

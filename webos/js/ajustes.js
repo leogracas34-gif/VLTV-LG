@@ -18,6 +18,7 @@
     { id: 'tema', nome: 'Tema do aplicativo' },
     { id: 'fonte', nome: 'Fonte' },
     { id: 'sono', nome: 'Temporizador para dormir' },
+    { id: 'leve', nome: 'Modo leve' },
     { id: 'parental', nome: 'Controle parental' },
     { id: 'cache', nome: 'Limpar cache' },
     { id: 'recarregar', nome: 'Atualizar o aplicativo' },
@@ -172,6 +173,8 @@
       desenharFonte();
     } else if (item.id === 'sono') {
       desenharSono();
+    } else if (item.id === 'leve') {
+      desenharLeve();
     } else if (item.id === 'parental') {
       if (foco === 'dir') { desenharParental(); }
       else {
@@ -330,6 +333,29 @@
     }
   }
 
+  // ── Modo leve ──
+  // Deixa o aplicativo mais leve em TVs mais fracas (as capas de fundo entram sem piscar em partes).
+  // Automático: o aplicativo reconhece a TV sozinho. Ligado ou Desligado: a pessoa escolhe e fica guardado na TV.
+  function desenharLeve() {
+    var L = VLTV.leve;
+    var atual = L ? L.modo() : 'auto';
+    var opcoes = [
+      { codigo: 'auto', rotulo: 'Automático (recomendado)' },
+      { codigo: 'on', rotulo: 'Ligado' },
+      { codigo: 'off', rotulo: 'Desligado' }
+    ];
+    dirItens = opcoes.map(function (o) {
+      return { codigo: o.codigo, rotulo: o.rotulo, valor: o.codigo === atual ? '\u2713' : '', classe: 'ok', acao: function () { if (L) { L.definir(o.codigo); } } };
+    });
+    if (foco !== 'dir') {
+      dirIdx = 0;
+      dirItens.forEach(function (it, i) { if (it.codigo === atual) { dirIdx = i; } });
+    }
+    esvaziar(conteudo);
+    dirItens.forEach(function (it, i) { linhaOpcao(it.rotulo, it.valor, it.classe, foco === 'dir' && i === dirIdx); });
+    texto('Deixa o aplicativo mais leve em TVs mais fracas: as capas de fundo entram sem piscar. No Automático o aplicativo reconhece a TV sozinho. Agora o modo leve está ' + (L && L.ativo() ? 'ligado.' : 'desligado.'));
+  }
+
   // Redesenha a coluna da direita do item que está com as opções abertas.
   function redesenharDir() {
     var id = ITENS[idx].id;
@@ -337,6 +363,7 @@
     else if (id === 'tema') { desenharTema(); }
     else if (id === 'fonte') { desenharFonte(); }
     else if (id === 'sono') { desenharSono(); }
+    else if (id === 'leve') { desenharLeve(); }
     else if (id === 'sobre') { desenharSobre(); }
     else { desenharParental(); }
   }
@@ -629,6 +656,7 @@
       else if (id === 'tema') { foco = 'dir'; desenharTema(); }
       else if (id === 'fonte') { foco = 'dir'; desenharFonte(); }
       else if (id === 'sono') { foco = 'dir'; desenharSono(); }
+      else if (id === 'leve') { foco = 'dir'; desenharLeve(); }
       else if (id === 'sobre') { foco = 'dir'; desenharSobre(); }
       else if (id === 'perfil') {
         if (k === TECLA.ENTER) { VLTV.perfil.abrirTroca(function () { if (ITENS[idx].id === 'perfil') { desenharPerfil(); } }); }
@@ -691,7 +719,7 @@
   // Linha de opção (Controle parental ou Idioma) sob o cursor. O Idioma responde ao cursor mesmo antes de abrir.
   function indiceOpcao(e) {
     if (ITENS[idx].id === 'sobre') { return -1; }
-    if (foco !== 'dir' && ITENS[idx].id !== 'idioma' && ITENS[idx].id !== 'tema' && ITENS[idx].id !== 'fonte' && ITENS[idx].id !== 'sono') { return -1; }
+    if (foco !== 'dir' && ITENS[idx].id !== 'idioma' && ITENS[idx].id !== 'tema' && ITENS[idx].id !== 'fonte' && ITENS[idx].id !== 'sono' && ITENS[idx].id !== 'leve') { return -1; }
     var l = filhoDe(conteudo, e.target);
     if (!l || !l.classList.contains('cfg-linha')) { return -1; }
     var i = Array.prototype.indexOf.call(conteudo.children, l);

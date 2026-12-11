@@ -45,17 +45,12 @@
     return (typeof k === 'string' && k.length > 10 && k.indexOf('__') !== 0) ? k : '';
   }
 
-  // TV mais fraca (webOS 4.x, navegador Chrome abaixo de 68, TVs até 2019): a capa só aparece depois de ser desenhada por trás,
-  // para não entrar piscando em partes. Em config.js dá para forçar com MODO_LEVE: true ou false; sem isso o app decide sozinho.
+  // TV mais fraca: a capa só aparece depois de ser desenhada por trás, para não entrar piscando em partes.
+  // Quem decide é a chave central VLTV.leve (platform.js; Configurações > Modo leve). Sem ela, fica como sempre foi.
   var AQUECER_MS = 900;
 
   function leve() {
-    var c = cfg().MODO_LEVE;
-    if (c === true || c === false) { return c; }
-    var p = window.VLTV && VLTV.platform;
-    if (!p || !p.ehTV) { return false; }
-    if (p.chrome !== null && p.chrome !== undefined) { return p.chrome < 68; }
-    return p.ano !== null && p.ano !== undefined && p.ano <= 2019;
+    try { return !!(window.VLTV && VLTV.leve && VLTV.leve.ativo()); } catch (e) { return false; }
   }
 
   function idioma() {

@@ -322,4 +322,83 @@
   };
 
   VLTV.platform = detectar();
+
+  // ── Modo leve (TVs mais fracas) ──────────────────────────────────
+  // Uma chave só para o aplicativo inteiro: VLTV.leve.ativo() diz se as telas devem usar o jeito mais leve.
+  // Escolha da pessoa (Configurações > Modo leve): 'auto' (padrão), 'on' (ligado) ou 'off' (desligado).
+  //  - 'on' e 'off' mandam sempre.
+  //  - 'auto' liga sozinho em TV de navegador antigo (Chrome abaixo de 68, TVs até 2019). TV nova não liga.
+  //  - 'auto' também liga na hora, só até fechar o aplicativo, se a TV travar de verdade várias vezes (isso nunca fica salvo).
+  // Qualquer erro aqui deixa o modo leve DESLIGADO: o aplicativo continua como sempre foi.
+  // No config.js dá para forçar com MODO_LEVE: true ou false (vale só no 'auto').
+  var CH_LEVE = 'vltv_modo_leve';
+  var LEVE_CSS = 'html.modo-leve .det-fundo.zoom { -webkit-animation: none !important; animation: none !important; }';
+  var leveModo = 'auto';
+  var leveSessao = false;      // ligou sozinho nesta sessão por causa de travadas
+  var leveAtivo = false;
+  var leveInicioMs = new Date().getTime();
+  var leveTickMs = 0;
+  var leveTravadas = [];       // quando aconteceram as últimas travadas grandes
+
+  function leveLerModo() {
+    try {
+      var v = localStorage.getItem(CH_LEVE);
+      return (v === 'on' || v === 'off') ? v : 'auto';
+    } catch (e) { return 'auto'; }
+  }
+
+  function leveDetectado() {
+    try {
+      var c = VLTV.config && VLTV.config.MODO_LEVE;
+      if (c === true || c === false) { return c; }
+      var p = VLTV.platform;
+      if (!p || !p.ehTV) { return false; }
+      if (p.chrome !== null && p.chrome !== undefined) { return p.chrome < 68; }
+      return p.ano !== null && p.ano !== undefined && p.ano <= 2019;
+    } catch (e) { return false; }
+  }
+
+  function leveAplicar() {
+    var novo = leveModo === 'on' ? true : (leveModo === 'off' ? false : (leveDetectado() || leveSessao));
+    if (novo === leveAtivo) { return; }
+    leveAtivo = novo;
+    try { document.documentElement.classList.toggle('modo-leve', novo); } catch (e) { /* ignora */ }
+  }
+
+  try {
+    var leveEstilo = document.createElement('style');
+    leveEstilo.textContent = LEVE_CSS;
+    (document.head || document.documentElement).appendChild(leveEstilo);
+  } catch (e) { /* sem o estilo, o modo leve só não desliga o zoom do fundo */ }
+
+  leveModo = leveLerModo();
+  leveAplicar();
+
+  VLTV.leve = {
+    ativo: function () { return leveAtivo; },
+    modo: function () { return leveModo; },
+    definir: function (m) {
+      leveModo = (m === 'on' || m === 'off') ? m : 'auto';
+      try {
+        if (leveModo === 'auto') { localStorage.removeItem(CH_LEVE); } else { localStorage.setItem(CH_LEVE, leveModo); }
+      } catch (e) { /* ignora */ }
+      leveSessao = false;
+      leveTravadas = [];
+      leveAplicar();
+    }
+  };
+
+  // Só no 'auto': se a TV congelar de verdade várias vezes (6 travadas de mais de meio segundo em 90 s, depois do 1º minuto),
+  // liga o modo leve até o aplicativo fechar. A abertura do aplicativo e voltar de outra entrada da TV não contam.
+  setInterval(function () {
+    try {
+      var n = new Date().getTime();
+      var atraso = leveTickMs ? (n - leveTickMs - 1000) : 0;
+      leveTickMs = n;
+      if (leveModo !== 'auto' || leveAtivo || (n - leveInicioMs) < 60000) { return; }
+      if (atraso > 600 && atraso < 20000) { leveTravadas.push(n); }
+      while (leveTravadas.length && (n - leveTravadas[0]) > 90000) { leveTravadas.shift(); }
+      if (leveTravadas.length >= 6) { leveSessao = true; leveAplicar(); }
+    } catch (e) { /* ignora */ }
+  }, 1000);
 })();

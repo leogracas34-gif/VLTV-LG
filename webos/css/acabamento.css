@@ -178,3 +178,16 @@
 }
 .lista li.esqueleto-linha:nth-child(3n+2) div { margin-right: 14%; }
 .lista li.esqueleto-linha:nth-child(3n) div { margin-right: 28%; }
+
+/* Carregamento leve: a bolinha ganha camada própria (o brilho dela não é redesenhado a cada giro) e,
+   com a logo do painel, a logo fica parada (animar a opacidade de uma imagem dentro do SVG travava a TV). */
+#tela-carregando .bolinha {
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  will-change: transform;
+}
+html.marca-custom #tela-carregando .logo-vl .vl-marca {
+  -webkit-animation: none;
+  animation: none;
+  opacity: 1;
+}

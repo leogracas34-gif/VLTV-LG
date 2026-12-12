@@ -103,6 +103,7 @@
   }
   function limpar() { while (grupo.firstChild) { grupo.removeChild(grupo.firstChild); } }
   function logoPadrao() {
+    raiz.classList.remove('marca-custom');   // volta a animação normal da tela de carregamento
     if (!grupo || !originais || !urlAplicada) { urlAplicada = ''; return; }
     limpar();
     for (var i = 0; i < originais.length; i++) { grupo.appendChild(originais[i].cloneNode(true)); }
@@ -155,6 +156,7 @@
     el.setAttribute('href', href);
     grupo.appendChild(el);
     urlAplicada = url;
+    raiz.classList.add('marca-custom');      // logo do painel na tela: o CSS deixa a tela de carregamento leve (logo parada)
   }
 
   // Baixa a logo pedindo CORS (para poder guardar a cópia). Sem CORS, mostra a imagem direto do endereço, como antes.

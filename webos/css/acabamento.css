@@ -179,15 +179,19 @@
 .lista li.esqueleto-linha:nth-child(3n+2) div { margin-right: 14%; }
 .lista li.esqueleto-linha:nth-child(3n) div { margin-right: 28%; }
 
-/* Carregamento leve: a bolinha ganha camada própria (o brilho dela não é redesenhado a cada giro) e,
-   com a logo do painel, a logo fica parada (animar a opacidade de uma imagem dentro do SVG travava a TV). */
-#tela-carregando .bolinha {
-  -webkit-transform: translateZ(0);
-  transform: translateZ(0);
-  will-change: transform;
-}
+/* Com a logo do painel, a logo da abertura fica parada (animar a opacidade de uma imagem dentro do SVG travava a TV).
+   A bolinha volta a ser a original: sem camada própria (translateZ/will-change). */
 html.marca-custom #tela-carregando .logo-vl .vl-marca {
   -webkit-animation: none;
   animation: none;
   opacity: 1;
+}
+
+/* ── Destaque da semana: a etiqueta sobe para o topo do card (antes ficava no meio, em cima dos personagens) ── */
+.destaque > .ds-etiqueta {
+  position: absolute;
+  top: 24px; left: 44px; right: 44px;
+  margin: 0;
+  font-size: 22px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
 }

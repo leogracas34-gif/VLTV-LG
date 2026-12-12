@@ -412,7 +412,7 @@
   // Resolve com { ok: true|false, lista } (ok false = este painel não tem o título).
   function resolverSlide(s) {
     if (!s.daVps || s.resolvido || VLTV.m3u.ativo()) { return Promise.resolve({ ok: true, lista: null }); }
-    return VLTV.indice.achar(s.tipo, s.raw.name).then(function (r) {
+    return VLTV.indice.achar(s.tipo, s.raw.name, (VLTV.tmdb && VLTV.tmdb.idTmdbDe(s.raw)) || s.tmdbId || '').then(function (r) {
       if (!r || VLTV.parental.itemAdulto(r.raw, s.tipo)) { s.indisponivel = true; return { ok: false, lista: null }; }
       s.raw = r.raw;
       s.resolvido = true;

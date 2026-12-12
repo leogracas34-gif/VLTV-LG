@@ -508,7 +508,11 @@
   // ── Achar no painel o título que veio da VPS ──────────────────────
   // Procura pelo nome (e ano, quando tem). Resolve com { raw, lista } (raw = item do SEU painel, lista = a
   // categoria onde ele está, usada nas sugestões) ou null se este painel não tem o título.
-  function achar(tipo, nomeBruto) {
+  // tmdbId (opcional): quando há duas séries/filmes com o MESMO nome no painel (ex.: "Power" série e "Power" desenho),
+  // o ID do TMDB decide qual é o certo; sem ele, ganhava o primeiro que aparecia na lista (podia ser o errado).
+  function achar(tipo, nomeBruto, tmdbId) {
+    var tid = String(tmdbId === undefined || tmdbId === null ? '' : tmdbId).replace(/[^0-9]/g, '');
+    if (tid === '0') { tid = ''; }
     var campo = FONTES[tipo].campoId;
     var busca = VLTV.titulo.paraBusca(nomeBruto);
     var alvo = norm(busca.query);
@@ -527,6 +531,10 @@
         var b = VLTV.titulo.paraBusca(raw.name);
         if (norm(b.query) !== alvo) { continue; }
         var pontos = (busca.ano && b.ano) ? (String(busca.ano) === String(b.ano) ? 3 : 1) : 2;
+        if (tid) {
+          var doItem = VLTV.tmdb ? VLTV.tmdb.idTmdbDe(raw) : '';
+          if (doItem) { pontos = doItem === tid ? pontos + 10 : 0.5; }   // mesmo ID do TMDB: é esse; ID diferente: só se não houver outro
+        }
         if (pontos > melhorPontos) { melhorPontos = pontos; melhor = raw; melhorLista = lista; }
       }
     }
@@ -539,7 +547,7 @@
       melhorLista = e.unico.filter(function (x) { return x.category_id === catId; });
       return Promise.resolve({ raw: melhor, lista: melhorLista });
     }
-    return percorrer(tipo, avaliar, function () { return melhorPontos >= 2; }).then(function () {
+    return percorrer(tipo, avaliar, function () { return melhorPontos >= (tid ? 10 : 2); }).then(function () {
       return melhor ? { raw: melhor, lista: melhorLista } : null;
     });
   }

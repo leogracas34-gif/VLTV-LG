@@ -146,7 +146,7 @@
           vistos[o.id] = true;
           var poster = o.poster_path ? base + '/t/p/' + tam + o.poster_path : '';
           nomes.forEach(function (n) { if (poster) { saida.posters[chaveNome(n)] = { url: poster, data: serie ? o.first_air_date : o.release_date }; } });
-          saida.candidatos.push({ nomes: nomes, data: (serie ? o.first_air_date : o.release_date) || '', poster: poster });
+          saida.candidatos.push({ nomes: nomes, data: (serie ? o.first_air_date : o.release_date) || '', poster: poster, tmdb: o.id });
         });
       });
       return saida;
@@ -164,13 +164,13 @@
     return lanc > add * 1000 + 30 * 24 * 3600 * 1000;
   }
 
-  function acharNoPainel(tipo, nomes, data) {
+  function acharNoPainel(tipo, nomes, data, tmdb) {
     var i = 0;
     function proximo() {
       if (i >= nomes.length) { return Promise.resolve(null); }
       var nome = nomes[i++];
       var p;
-      try { p = VLTV.indice.achar(tipo, nome); } catch (e) { return proximo(); }
+      try { p = VLTV.indice.achar(tipo, nome, tmdb); } catch (e) { return proximo(); }
       return Promise.resolve(p).then(function (a) { return (a && !ehOutroFilme(tipo, a.raw, data)) ? a.raw : proximo(); }, function () { return proximo(); });
     }
     return proximo();
@@ -215,7 +215,7 @@
             ? 'O Top 10 de hoje ainda não foi calculado. Tente de novo mais tarde.'
             : 'Não consegui buscar o Top 10. Verifique a internet e tente de novo.');
         }
-        return Promise.all(candidatos.map(function (c) { return acharNoPainel(tipo, c.nomes, c.data); }));
+        return Promise.all(candidatos.map(function (c) { return acharNoPainel(tipo, c.nomes, c.data, c.tmdb); }));
       })
       .then(function (raws) {
         var saida = [];

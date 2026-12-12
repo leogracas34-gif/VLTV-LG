@@ -236,7 +236,7 @@
 
   function procurar(chave, c, meu) {
     var achou;
-    try { achou = VLTV.indice.achar(c.tipo, c.nome); } catch (e) { achou = Promise.resolve(undefined); }
+    try { achou = VLTV.indice.achar(c.tipo, c.nome, c.tmdb); } catch (e) { achou = Promise.resolve(undefined); }
     achou.then(function (r) {
       if (meu !== idCarga) { return; }
       if (r === null) { esconder(); diag('o título "' + c.nome + '" não foi achado na lista desta conta (confira o nome e o tipo)'); return; }   // a conta não tem este título

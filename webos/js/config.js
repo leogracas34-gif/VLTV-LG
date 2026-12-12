@@ -4,7 +4,7 @@ window.VLTV = window.VLTV || {};
 
 VLTV.config = {
   // Versão mostrada em Configurações (mantenha igual ao appinfo.json).
-  VERSAO: '1.5.9',
+  VERSAO: '1.5.10',
 
   // Contato de suporte mostrado em Configurações > Sobre (ex: 'suporte@seudominio.com'). Vazio = não mostra.
   SUPORTE: 'suporte@vltvplay.tech',
@@ -141,7 +141,7 @@ VLTV.config = {
   PREPARO_CATALOGO: true,    // deixa as primeiras categorias de Filmes e Séries já baixadas
   PREPARO_CANAIS: true,      // deixa categorias e canais de TV ao vivo prontos
   // Quantas categorias de TV ao vivo são baixadas sozinhas em segundo plano (as outras carregam quando você abre). 0 = todas (como era antes).
-  LIVE_SYNC_MAX_CATEGORIAS: 8,
+  LIVE_SYNC_MAX_CATEGORIAS: 40,   // quantas categorias a TV baixa sozinha e guarda (as outras são baixadas e guardadas quando você abre)
   // Quanto tempo (ms) o controle precisa ficar parado para o trabalho PESADO em segundo plano (índice da pesquisa) andar.
   OCIOSO_MS: 5000,
   // Folga (ms) sem tecla para os passos leves (listas de categorias) andarem mesmo com o controle em uso.

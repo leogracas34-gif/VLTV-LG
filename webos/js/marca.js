@@ -108,27 +108,99 @@
     for (var i = 0; i < originais.length; i++) { grupo.appendChild(originais[i].cloneNode(true)); }
     urlAplicada = '';
   }
+  // ── cópia da logo guardada na TV ──
+  // A logo escolhida no painel é baixada UMA vez, reduzida (no máx. 256 px, o bastante para a tela de carregamento)
+  // e guardada na TV. Nas próximas aberturas ela entra na hora, sem internet e sem decodificar uma imagem grande
+  // (era isso que deixava a bolinha de carregando travando). Se o endereço da logo mudar no painel, a nova é baixada
+  // e a cópia antiga é trocada; se o painel voltar para a logo padrão, a cópia é apagada.
+  var CHAVE_IMG = 'vltv_marca_img1';
+  var MAX_LADO = 256;
+  var REVISAR_MS = 6 * 3600 * 1000;   // mesmo endereço: confere em segundo plano se a imagem mudou (no máximo a cada 6 h)
+  var desejada = '';                  // endereço da logo que o painel quer agora
+  var baixando = '';                  // endereço que está sendo baixado agora
+
+  function lerImg() {
+    try {
+      var o = JSON.parse(localStorage.getItem(CHAVE_IMG) || 'null');
+      return o && o.url && o.data ? o : null;
+    } catch (e) { return null; }
+  }
+  function gravarImg(url, data) {
+    try { localStorage.setItem(CHAVE_IMG, JSON.stringify({ url: url, data: data, t: new Date().getTime() })); } catch (e) { /* sem espaço: segue sem cópia */ }
+  }
+  function apagarImg() { try { localStorage.removeItem(CHAVE_IMG); } catch (e) { /* ignora */ } }
+
+  // Desenha a imagem pequena num canvas e devolve em texto (data:). Vazio = não foi possível (ex.: o servidor da imagem não liberou CORS).
+  function reduzir(img) {
+    try {
+      var w = img.naturalWidth || img.width || MAX_LADO, h = img.naturalHeight || img.height || MAX_LADO;
+      var k = Math.min(1, MAX_LADO / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k));
+      c.height = Math.max(1, Math.round(h * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var d = c.toDataURL('image/png');
+      return d && d.length < 1500000 ? d : '';
+    } catch (e) { return ''; }
+  }
+
+  function colocar(href, url) {
+    if (!grupo) { return; }
+    guardarOriginal();
+    limpar();
+    var el = document.createElementNS(SVG_NS, 'image');
+    el.setAttribute('x', '0'); el.setAttribute('y', '0'); el.setAttribute('width', '100'); el.setAttribute('height', '100');
+    el.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    el.setAttributeNS(XLINK_NS, 'xlink:href', href);
+    el.setAttribute('href', href);
+    grupo.appendChild(el);
+    urlAplicada = url;
+  }
+
+  // Baixa a logo pedindo CORS (para poder guardar a cópia). Sem CORS, mostra a imagem direto do endereço, como antes.
+  function baixar(url, revisao) {
+    if (baixando === url) { return; }
+    baixando = url;
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () {
+      baixando = '';
+      if (desejada !== url) { return; }                        // o painel já mudou de logo enquanto baixava
+      var data = reduzir(img);
+      if (data) {
+        var antiga = lerImg();
+        gravarImg(url, data);
+        if (!revisao || !antiga || antiga.data !== data) { colocar(data, url); }
+      } else if (!revisao) { colocar(url, url); }
+    };
+    img.onerror = function () {
+      baixando = '';
+      if (revisao) { return; }                                // revisão que falhou: segue com a cópia que já está na tela
+      var puro = new Image();                                 // sem CORS: carrega normal, só não guarda cópia
+      puro.onload = function () { if (desejada === url) { colocar(url, url); } };
+      puro.onerror = function () { if (desejada === url) { logoPadrao(); } };
+      puro.src = url;
+    };
+    img.src = url;
+  }
+
   function logoCustom(url) {
     if (!grupo || url === urlAplicada) { return; }
-    var img = new Image();
-    img.onload = function () {                      // só troca depois de baixar de verdade
-      guardarOriginal();
-      limpar();
-      var el = document.createElementNS(SVG_NS, 'image');
-      el.setAttribute('x', '0'); el.setAttribute('y', '0'); el.setAttribute('width', '100'); el.setAttribute('height', '100');
-      el.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-      el.setAttributeNS(XLINK_NS, 'xlink:href', url);
-      el.setAttribute('href', url);
-      grupo.appendChild(el);
-      urlAplicada = url;
-    };
-    img.onerror = function () { logoPadrao(); };    // não carregou: fica a logo padrão
-    img.src = url;
+    var salva = lerImg();
+    if (salva && salva.url === url) {
+      colocar(salva.data, url);                               // instantâneo: vem da TV, sem internet
+      if (new Date().getTime() - (salva.t || 0) > REVISAR_MS) {
+        setTimeout(function () { if (desejada === url) { baixar(url, true); } }, 20000);   // depois que o app já abriu
+      }
+      return;
+    }
+    baixar(url, false);
   }
   function aplicarLogo(c) {
     var url = c.logo_url || c.logo || '';
     var vale = /^https:\/\/\S+$/i.test(url) && noPeriodo(c.logo_inicio, c.logo_fim);
-    if (vale) { logoCustom(url); } else { logoPadrao(); }
+    desejada = vale ? url : '';
+    if (vale) { logoCustom(url); } else { apagarImg(); logoPadrao(); }
   }
 
   // ── entrada principal: recebe o que o painel mandou (ou o que ficou guardado) ──

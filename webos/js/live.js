@@ -398,28 +398,41 @@
       return;
     }
 
-    if (cacheCanais[cat.category_id]) {
-      aplicarCanais(cacheCanais[cat.category_id], focar);
+    var cid = cat.category_id;
+    if (cacheCanais[cid]) {
+      aplicarCanais(cacheCanais[cid], focar);
+      if (!categoriaFresca(cid)) { atualizarCat(cid); }       // velha: atualiza escondido, sem mexer na tela
       return;
     }
 
     canais = [];
-    esqueletoLista(listaCanais, 9);
-    buscasDoUsuario++;   // enquanto o usuário espera, a sincronização em segundo plano dá passagem
-    VLTV.api.canaisAoVivo(cat.category_id)
-      .then(function (lista) {
-        buscasDoUsuario = Math.max(0, buscasDoUsuario - 1);
-        cacheCanais[cat.category_id] = lista;
-        cacheQuando[cat.category_id] = new Date().getTime();
-        if (id !== idReqCanais) { return; }
-        aplicarCanais(lista, focar);
-      })
-      .catch(function () {
-        buscasDoUsuario = Math.max(0, buscasDoUsuario - 1);
-        if (id !== idReqCanais) { return; }
-        canais = [];
-        mensagemLista(listaCanais, 'Não foi possível carregar os canais. Pressione OK para tentar de novo.');
-      });
+    // 1) Guardada na TV (de uma abertura anterior ou da sincronização): aparece na hora, sem piscar.
+    // 2) Não tem guardada: mostra os blocos cinza e baixa (e guarda para as próximas vezes).
+    lerCat(cid).then(function (reg) {
+      if (id !== idReqCanais) { return; }                       // o usuário já foi para outra categoria
+      if (cacheCanais[cid]) { aplicarCanais(cacheCanais[cid], focar); return; }   // a sincronização trouxe enquanto isso
+      if (reg) {
+        cacheCanais[cid] = reg.valor;
+        cacheQuando[cid] = reg.t || 0;
+        aplicarCanais(reg.valor, focar);
+        if (!categoriaFresca(cid)) { atualizarCat(cid); }
+        return;
+      }
+      esqueletoLista(listaCanais, 9);
+      buscasDoUsuario++;   // enquanto o usuário espera, a sincronização em segundo plano dá passagem
+      buscarCat(cid, false)
+        .then(function (lista) {
+          buscasDoUsuario = Math.max(0, buscasDoUsuario - 1);
+          if (id !== idReqCanais) { return; }
+          aplicarCanais(lista, focar);
+        })
+        .catch(function () {
+          buscasDoUsuario = Math.max(0, buscasDoUsuario - 1);
+          if (id !== idReqCanais) { return; }
+          canais = [];
+          mensagemLista(listaCanais, 'Não foi possível carregar os canais. Pressione OK para tentar de novo.');
+        });
+    });
   }
 
   // Seta para a direita: entra na lista de canais que já está na tela (não troca de categoria nem carrega nada).
@@ -922,6 +935,7 @@
           VLTV.api.canaisAoVivo(c.category_id).then(function (l) {
             cacheCanais[c.category_id] = l;
             cacheQuando[c.category_id] = new Date().getTime();
+            guardarCat(c.category_id, l);
           }, function () { /* essa categoria fica para depois */ }).then(function () { ativas--; proximo(); });
         })(fila[i++]);
       }
@@ -1216,6 +1230,7 @@
     if (listaAtual !== listaDoCache) {
       cacheCanais = {};
       cacheQuando = {};
+      emVoo = {};
       listaDoCache = listaAtual;
     }
     if (prep.lista !== listaAtual) {
@@ -1242,11 +1257,79 @@
   var VALIDADE_DISCO_MS = 3 * 24 * 60 * 60 * 1000;   // mais velho que isso: ignora
   var LIMITE_DISCO_CHARS = 1200000;                  // ~1,2 MB de texto para os canais
 
-  function chaveDisco() {
+  function donoDisco() {
     var s = null;
     try { s = VLTV.sessao.ler(); } catch (e) { s = null; }
-    var dono = s ? (s.modo === 'm3u' ? 'm3u' : (s.user || 'padrao')) : 'padrao';
-    return 'vltv_live_prep_' + ((VLTV.config && VLTV.config.VERSAO) || '') + '_' + dono + '_' + (VLTV.listas.idAtiva() || 'x');
+    return s ? (s.modo === 'm3u' ? 'm3u' : (s.user || 'padrao')) : 'padrao';
+  }
+  function chaveDisco() {
+    return 'vltv_live_prep_' + ((VLTV.config && VLTV.config.VERSAO) || '') + '_' + donoDisco() + '_' + (VLTV.listas.idAtiva() || 'x');
+  }
+
+  // ── Canais de cada categoria guardados na TV ──────────────────────
+  // Toda categoria baixada (ao abrir, ou pela sincronização em segundo plano) é guardada no armazém da TV (IndexedDB).
+  // Na próxima vez, ela aparece na hora, sem esperar o servidor e sem piscar; se estiver velha, é atualizada escondido.
+  // Um pequeno índice (categoria -> quando foi guardada) deixa a sincronização pular o que já está guardado.
+  // A chave do índice começa com "vltv_live_prep_": é apagada junto quando troca de painel ou em Limpar cache.
+  var VALIDADE_SYNC_MS = 6 * 60 * 60 * 1000;   // guardada há menos que isso: a sincronização não baixa de novo
+  var emVoo = {};                               // downloads em andamento (categoria -> promessa): clicar duas vezes não pede duas vezes
+
+  function usaArmazem() { return !!VLTV.armazem && !(VLTV.m3u && VLTV.m3u.ativo && VLTV.m3u.ativo()); }
+  function chaveCat(id) { return 'vltv_livecat_' + donoDisco() + '_' + (VLTV.listas.idAtiva() || 'x') + '_' + id; }
+  function chaveIndice() { return 'vltv_live_prep_idx_' + donoDisco() + '_' + (VLTV.listas.idAtiva() || 'x'); }
+  function lerIndice() {
+    try { return JSON.parse(localStorage.getItem(chaveIndice()) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function guardarCat(id, lista) {
+    try {
+      if (!usaArmazem() || id === '__kids24__' || !lista || lista.length === 0) { return; }
+      VLTV.armazem.gravar(chaveCat(id), lista, true);        // true: não ocupa a memória das listas de Filmes e Séries
+      var idx = lerIndice();
+      idx[id] = new Date().getTime();
+      localStorage.setItem(chaveIndice(), JSON.stringify(idx));
+    } catch (e) { /* sem espaço: segue sem guardar */ }
+  }
+
+  // Resolve com { valor, t } ou null (nunca falha).
+  function lerCat(id) {
+    if (!usaArmazem() || id === '__kids24__') { return Promise.resolve(null); }
+    return VLTV.armazem.ler(chaveCat(id), true).then(function (reg) {
+      return reg && Array.isArray(reg.valor) && reg.valor.length > 0 ? reg : null;
+    }, function () { return null; });
+  }
+
+  // Baixa uma categoria (um pedido só por categoria), põe em memória e guarda na TV. quieto = segundo plano.
+  function buscarCat(id, quieto) {
+    if (emVoo[id]) { return emVoo[id]; }
+    var minhaLista = listaDoCache;
+    var chamada = quieto
+      ? VLTV.api.quieto(function () { return VLTV.api.canaisAoVivo(id); })
+      : VLTV.api.canaisAoVivo(id);
+    var p = chamada.then(function (lista) {
+      delete emVoo[id];
+      if (minhaLista === listaDoCache) {                       // não trocou de lista no meio do caminho
+        cacheCanais[id] = lista;
+        cacheQuando[id] = new Date().getTime();
+        guardarCat(id, lista);
+      }
+      return lista;
+    }, function (erro) { delete emVoo[id]; throw erro; });
+    emVoo[id] = p;
+    return p;
+  }
+
+  // Atualização escondida de uma categoria que já está na tela ou na TV (a lista na tela não muda).
+  function atualizarCat(id) {
+    if (emVoo[id]) { return; }
+    buscarCat(id, true).then(null, function () { /* fica com a que já tem */ });
+  }
+
+  // A sincronização pula o que já está em memória fresco ou guardado há pouco tempo.
+  function categoriaProntaSync(id) {
+    if (categoriaFresca(id)) { return true; }
+    var t = lerIndice()[id];
+    return !!t && (new Date().getTime() - t) < VALIDADE_SYNC_MS;
   }
 
   function primeiraCategoriaReal(brutas) {
@@ -1328,16 +1411,12 @@
       if (prep !== minha || (tocandoVideo() && esperaTotalNoVideo())) { syncRodando = false; return; }   // trocou de lista, ou vídeo tocando com a chave em false
       if (buscasDoUsuario > 0) { setTimeout(proximo, 1000); return; }          // o usuário está esperando: ele passa na frente
       if (VLTV.segundoPlanoLivre && !VLTV.segundoPlanoLivre(true)) { setTimeout(proximo, 400); return; }   // passo leve: anda com o controle em uso, recua se a TV travar   // mexendo no controle: espera parar (baixar e ler a lista trava um instante)
-      while (i < fila.length && categoriaFresca(fila[i].category_id)) { i++; }
+      while (i < fila.length && categoriaProntaSync(fila[i].category_id)) { i++; }
       if (i >= fila.length) { syncRodando = false; if (baixouAlgo) { gravarNoDisco(); } return; }    // tudo sincronizado
       var cat = fila[i++];
       baixouAlgo = true;
-      VLTV.api.quieto(function () { return VLTV.api.canaisAoVivo(cat.category_id); })
-        .then(function (lista) {
-          if (prep !== minha) { return; }
-          cacheCanais[cat.category_id] = lista;
-          cacheQuando[cat.category_id] = new Date().getTime();
-        })
+      buscarCat(cat.category_id, true)
+        .then(function () { /* já ficou em memória e guardada na TV */ })
         .catch(function () { /* essa categoria carrega sozinha quando for aberta */ })
         .then(function () { setTimeout(proximo, tocandoVideo() ? RITMO_VIDEO_MS : PAUSA_SYNC_MS); });
     }
@@ -1369,7 +1448,7 @@
           if (!cat || cat.especial === 'fav' || categoriaTrancada(cat) || categoriaFresca(cat.category_id)) { guardar(); return; }   // já baixada há pouco: não baixa de novo
           // As categorias só ficam "prontas" depois que os canais da primeira também chegaram: a tela abre completa de uma vez.
           return VLTV.api.canaisAoVivo(cat.category_id)
-            .then(function (lista) { if (prep === minha) { cacheCanais[cat.category_id] = lista; cacheQuando[cat.category_id] = new Date().getTime(); } })
+            .then(function (lista) { if (prep === minha) { cacheCanais[cat.category_id] = lista; cacheQuando[cat.category_id] = new Date().getTime(); guardarCat(cat.category_id, lista); } })
             .catch(function () { /* sem canais prontos: a tela busca sozinha ao abrir */ })
             .then(guardar);
         })

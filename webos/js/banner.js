@@ -12,6 +12,7 @@
   var TIMEOUT_VPS_MS = 4000;
   var CATEGORIAS_FALLBACK = 3;
   var ESPERA_TMDB_MS = 4000;
+  var ESPERA_PRIMEIRO_MS = 2500;       // banner novo (lista sem banner guardado): só o 1º destaque espera pelo logo e fundo do TMDB (no máximo isto); os outros terminam por trás
   var TROCA_CONTEUDO_MS = 380;         // tempo do texto/logo/capa sumindo e voltando (igual ao CSS .bn-conteudo)
   var FUNDO_FADE_MS = 1200;            // tempo do cruzamento do fundo (igual ao CSS #bn-fundo2)
   var PRELOAD_PRIMEIRO_MS = 1500;      // 1º destaque: espera até isto pela imagem pronta (com a logo VLTV na tela) antes de mostrar o banner
@@ -563,9 +564,13 @@
       herdar(lista, guardado);
       // Logo e fundo do TMDB de cada destaque chegam ANTES de entrarem na tela, para não trocar de
       // imagem na frente do usuário. Se demorar, entra sem eles.
+      // Só o 1º destaque precisa estar pronto para o banner aparecer. Os outros continuam por trás (o objeto é o mesmo)
+      // e, quando terminam, o banner guardado é atualizado com o logo e o fundo de todos.
+      var prontos = lista.map(preparar);
+      Promise.all(prontos).then(function () { if (meu === idCarga) { gravarCache(chave, lista); } });
       return Promise.race([
-        Promise.all(lista.map(preparar)),
-        new Promise(function (resolve) { setTimeout(resolve, ESPERA_TMDB_MS); })
+        prontos[0],
+        new Promise(function (resolve) { setTimeout(resolve, ESPERA_PRIMEIRO_MS); })
       ]).then(function () { return lista; });
     }).then(function (lista) {
       if (!lista || meu !== idCarga) { return; }

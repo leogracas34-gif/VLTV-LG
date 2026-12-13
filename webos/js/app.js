@@ -208,6 +208,7 @@
       sub.textContent = tem ? sub.getAttribute('data-sub') : 'Não há na lista';
     });
 
+    if (VLTV.segurarFundo) { VLTV.segurarFundo(8000); }   // acabou de entrar na Home: o segundo plano espera, e o banner e o destaque carregam sem disputar a TV
     VLTV.banner.carregar(false);
     VLTV.destaque.atualizar();
     mostrarTela('home');

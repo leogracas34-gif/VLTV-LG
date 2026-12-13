@@ -8,7 +8,9 @@
 (function () {
   'use strict';
 
-  var CHAVE_CACHE = 'vltv_destaque_cache1';
+  var CHAVE_CACHE = 'vltv_destaque_cache2';       // 2: um guardado por lista (antes só havia um, e trocar de lista apagava o destaque)
+  var CHAVE_VISUAL = 'vltv_destaque_cache_vis2';  // parte visual, igual para qualquer lista (o prefixo "vltv_destaque_cache" é limpo junto com o cache)
+  var MAX_GUARDADOS = 6;                          // quantas listas ficam guardadas na TV
   var CHAVE_CFG = 'vltv_destaque_cfg1';          // última configuração que o painel mandou
   var VALIDADE_CACHE_MS = 12 * 3600 * 1000;      // depois disso confere o título de novo (mostrando o guardado enquanto isso)
   var ESPERA_TMDB_MS = 3500;
@@ -41,6 +43,7 @@
   var idCarga = 0;
   var abrindo = false;
   var mostrando = false;
+  var aguardando = null;    // { item, promessa }: destaque já na tela, ainda procurando o título na lista nova
 
   // ── Configuração (painel > último valor do painel > config.js) ─────
   function verdadeiro(v) { return v === true || v === 1 || v === '1' || v === 'true'; }
@@ -101,18 +104,55 @@
   function lingua() { try { return VLTV.idioma.tmdb().lingua || 'pt-BR'; } catch (e) { return 'pt-BR'; } }
 
   // ── Guardado na TV ────────────────────────────────────────────────
-  function lerCache(chave, c) {
+  // Um guardado POR LISTA (conta): trocar de lista e voltar mostra o destaque na hora.
+  function lerMapa() {
     try {
-      var b = localStorage.getItem(CHAVE_CACHE);
-      if (!b) { return null; }
-      var x = JSON.parse(b);
-      if (!x || x.chave !== chave || x.tipo !== c.tipo || x.nomeCfg !== c.nome || (x.imagemCfg || '') !== c.imagem || (x.tmdbCfg || '') !== c.tmdb || (x.sinopseCfg || '') !== c.sinopse || x.lingua !== lingua() || !x.raw) { return null; }
-      return x;
-    } catch (e) { return null; }
+      var m = JSON.parse(localStorage.getItem(CHAVE_CACHE) || 'null');
+      return (m && typeof m === 'object' && !m.chave) ? m : {};
+    } catch (e) { return {}; }
+  }
+
+  function mesmaConfig(x, c) {
+    return x && x.tipo === c.tipo && x.nomeCfg === c.nome && (x.imagemCfg || '') === c.imagem && (x.tmdbCfg || '') === c.tmdb && (x.sinopseCfg || '') === c.sinopse && x.lingua === lingua();
+  }
+
+  // Devolve o guardado desta lista (com o título achado, ou marcado como "esta lista não tem o título").
+  function lerCache(chave, c) {
+    var x = lerMapa()[chave];
+    if (!x || !mesmaConfig(x, c) || (!x.raw && !x.ausente)) { return null; }
+    return x;
   }
 
   function gravarCache(x) {
-    try { localStorage.setItem(CHAVE_CACHE, JSON.stringify(x)); } catch (e) { /* ignora */ }
+    try {
+      var m = lerMapa();
+      m[x.chave] = x;
+      var chaves = Object.keys(m).sort(function (a, b) { return (m[b].t || 0) - (m[a].t || 0); });
+      chaves.slice(MAX_GUARDADOS).forEach(function (k) { delete m[k]; });
+      localStorage.setItem(CHAVE_CACHE, JSON.stringify(m));
+    } catch (e) { /* ignora */ }
+  }
+
+  // Parte VISUAL do destaque (logo, fundo, sinopse...): não depende da lista, só do que o painel mandou.
+  // É ela que deixa o destaque aparecer na hora numa lista nova, enquanto o título é procurado nela.
+  function chaveVisual(c) { return [c.tipo, c.nome, c.imagem, c.tmdb, c.sinopse, lingua()].join('|'); }
+
+  function lerVisual(c) {
+    try {
+      var v = JSON.parse(localStorage.getItem(CHAVE_VISUAL) || 'null');
+      if (!v || v.k !== chaveVisual(c) || !v.fundo && !v.capa) { return null; }
+      if (new Date().getTime() - (v.t || 0) > VALIDADE_CACHE_MS) { return null; }   // velho: refaz do jeito completo
+      return v;
+    } catch (e) { return null; }
+  }
+
+  function gravarVisual(c, s) {
+    try {
+      localStorage.setItem(CHAVE_VISUAL, JSON.stringify({
+        k: chaveVisual(c), t: s.t || new Date().getTime(), sinopseTmdb: s.sinopseTmdb, plano: s.plano, nome: s.nome,
+        capa: s.capa, logo: s.logo, fundo: s.fundo, nomeEn: s.nomeEn, nota: s.nota, ano: s.ano
+      }));
+    } catch (e) { /* ignora */ }
   }
 
   // ── Tela ──────────────────────────────────────────────────────────
@@ -234,15 +274,34 @@
     return Promise.all([logo, fundo, txt]).catch(function () { return null; });
   }
 
-  function procurar(chave, c, meu) {
+  // Procura o título na lista da conta. provisorio: destaque já na tela (montado só com a parte visual),
+  // que aqui apenas recebe o título da lista (para abrir os detalhes) sem redesenhar nada.
+  // Devolve uma promessa que termina quando a procura acaba (usada pelo OK se ele vier antes).
+  function procurar(chave, c, meu, provisorio) {
     var achou;
     try { achou = VLTV.indice.achar(c.tipo, c.nome, c.tmdb); } catch (e) { achou = Promise.resolve(undefined); }
-    achou.then(function (r) {
+    return achou.then(function (r) {
       if (meu !== idCarga) { return; }
-      if (r === null) { esconder(); diag('o título "' + c.nome + '" não foi achado na lista desta conta (confira o nome e o tipo)'); return; }   // a conta não tem este título
+      if (r === null) {   // a conta não tem este título: esconde e guarda isso (não precisa procurar de novo a cada vez)
+        esconder();
+        gravarCache({ chave: chave, tipo: c.tipo, nomeCfg: c.nome, imagemCfg: c.imagem, tmdbCfg: c.tmdb, sinopseCfg: c.sinopse, lingua: lingua(), ausente: true, t: new Date().getTime() });
+        diag('o título "' + c.nome + '" não foi achado na lista desta conta (confira o nome e o tipo)');
+        return;
+      }
       return r;
     }, function () { return undefined; }).then(function (r) {
       if (!r || meu !== idCarga) { return; }
+      if (provisorio && item === provisorio) {
+        var raw = r.raw;
+        var capa = (c.tipo === 'series' ? raw.cover : raw.stream_icon) || '';
+        provisorio.raw = raw;
+        provisorio.capa = capa || provisorio.capa;
+        provisorio.t = new Date().getTime();
+        lista = r.lista || null;
+        gravarCache(provisorio);
+        diag('OK, aparecendo');
+        return;
+      }
       var novo = montar(chave, c, r);
       if (!novo.capa) { esconder(); diag('o título foi achado, mas está sem capa na lista'); return; }
       return Promise.race([
@@ -254,6 +313,7 @@
         lista = r.lista || null;
         novo.lingua = lingua();
         gravarCache(novo);
+        gravarVisual(c, novo);
         desenhar();
         aplicarLayout(true);
         diag('OK, aparecendo');
@@ -279,17 +339,37 @@
     var meu = ++idCarga;
     diag('procurando "' + c.nome + '" na lista...');
     var g = lerCache(chave, c);
-    if (g) {
+    var fresco = g && (new Date().getTime() - (g.t || 0) < VALIDADE_CACHE_MS);
+    if (g && g.ausente && fresco) { item = null; lista = null; aplicarLayout(false); diag('esta lista não tem o título "' + c.nome + '"'); return; }
+    if (g && g.raw) {
       item = g;
       lista = null;
       desenhar();
       aplicarLayout(true);
+      gravarVisual(c, g);   // quem já tinha o guardado antigo passa a ter também a parte visual para as próximas listas
       // Guardado ainda novo: não precisa conferir de novo.
-      if (new Date().getTime() - (g.t || 0) < VALIDADE_CACHE_MS) { return; }
+      if (fresco) { return; }
       procurar(chave, c, meu);
       return;
     }
-    // Sem guardado: só aparece quando o título for achado no painel (evita caixa vazia).
+    // Lista nova (nunca vista), mas o destaque já foi montado em outra lista: mostra na hora com logo, fundo e sinopse
+    // que já estão na TV (não dependem da lista) e procura o título na lista por trás, para o OK abrir o certo.
+    var v = lerVisual(c);
+    if (v) {
+      var prov = {
+        chave: chave, tipo: c.tipo, nomeCfg: c.nome, imagemCfg: c.imagem, tmdbCfg: c.tmdb, sinopseCfg: c.sinopse,
+        sinopseTmdb: v.sinopseTmdb || '', plano: v.plano || '', raw: null, nome: v.nome, capa: v.capa || '',
+        logo: v.logo || null, fundo: v.fundo || null, nomeEn: v.nomeEn || '', nota: v.nota || '', ano: v.ano || '',
+        lingua: lingua(), t: 0
+      };
+      item = prov;
+      lista = null;
+      desenhar();
+      aplicarLayout(true);
+      aguardando = { item: prov, promessa: procurar(chave, c, meu, prov) };
+      return;
+    }
+    // Primeira vez de todas (nada guardado): só aparece quando o título for achado no painel (evita caixa vazia).
     item = null;
     lista = null;
     aplicarLayout(false);
@@ -302,12 +382,15 @@
     abrindo = true;
     var texto = elBotaoTxt.textContent;
     elBotaoTxt.textContent = 'ABRINDO...';
+    // Se o título ainda está sendo procurado nesta lista (lista recém-trocada), espera a procura terminar.
+    var espera = (!s.raw && aguardando && aguardando.item === s) ? aguardando.promessa : Promise.resolve();
     // Dá um instante para o aviso aparecer e abre os detalhes (as sugestões usam a categoria, se já se sabe qual é).
-    setTimeout(function () {
+    espera.then(function () { return new Promise(function (ok) { setTimeout(ok, 50); }); }).then(function () {
       abrindo = false;
       elBotaoTxt.textContent = texto;
+      if (item !== s || !s.raw) { return; }   // a lista não tem o título (o destaque já foi escondido) ou mudou
       abrirItem(s.tipo, s.raw, lista || [s.raw]);
-    }, 50);
+    });
   }
 
   // visivel: está na tela agora (com o placar, os dois podem se revezar). pronto: tem destaque para mostrar.

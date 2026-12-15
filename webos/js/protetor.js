@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var API = 'https://api.themoviedb.org/3';
+  var API = (window.VLTV && VLTV.config && VLTV.config.TMDB_URL) || '';   // a VPS repassa ao TMDB e coloca a chave
   var CH_CACHE = 'vltv_prot1_';
   var ATUALIZAR_MS = 12 * 3600 * 1000;       // depois disso busca de novo (em segundo plano)
   var VALIDADE_MAX_MS = 7 * 24 * 3600 * 1000; // lista guardada mais velha que isso não é usada
@@ -41,8 +41,7 @@
   }
 
   function chave() {
-    var k = cfg().TMDB_API_KEY;
-    return (typeof k === 'string' && k.length > 10 && k.indexOf('__') !== 0) ? k : '';
+    return API ? 'via-vps' : '';   // a chave real fica só na VPS
   }
 
   // TV mais fraca: a capa só aparece depois de ser desenhada por trás, para não entrar piscando em partes.

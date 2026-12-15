@@ -7,6 +7,7 @@
 // - Menu estilo Netflix (seta para cima ou para baixo, tocando ou pausado): em cima à esquerda voltar / assistir do início /
 //   próximo episódio (com o nome embaixo do ícone em foco); em cima à direita o nome e T:E; embaixo pausa, tempo, barra, tempo
 //   restante e, abaixo da barra, as combinações de idioma e legenda que o próprio arquivo oferece.
+// - Botão "Pular abertura" / "Pular resumo" (abertura.js): aparece só no trecho marcado e leva ao instante exato em que o episódio começa.
 (function () {
   'use strict';
 
@@ -25,6 +26,10 @@
   var ENCHIMENTO_S = 35;            // quanto tempo o botão leva para encher (antes eram 50s: ficava lento)
   var ESPERA_APRENDER_MS = 6000;    // só aprende com o toque de quem esperou o botão
   var CREDITOS_MAX_PERCENTUAL = 0.15; // ao sair pelo "voltar", só marca créditos se faltava no máximo 15% do episódio
+
+  // Botão "Pular abertura" / "Pular resumo"
+  var ABERTURA_VISIVEL_S = 10;      // o botão fica 10 s na tela (como na Netflix); se voltar o vídeo para o trecho, ele reaparece
+  var ABERTURA_FOLGA_FIM_S = 2;     // a menos de 2 s do fim do trecho o botão já não faz sentido
 
   var TECLA = {
     ENTER: 13, ESC: 27, VOLTAR: 461,
@@ -92,6 +97,13 @@
   var corrigirCreditos = false;  // o usuário cancelou o botão neste episódio: ao sair nos créditos, a marcação é corrigida
   var serieChave = 0;
 
+  // Pular abertura / resumo
+  var segmentos = [];            // [{ ini, fim, tipo }] em segundos, deste episódio
+  var segAtivo = null;           // trecho em que o vídeo está agora
+  var segDesde = 0;              // segundo do vídeo em que o botão apareceu para este trecho
+  var segPulado = null;          // último trecho pulado (não reaparece nos próximos instantes, até a TV terminar de buscar)
+  var segPuladoMs = 0;
+
   // ── Utilidades ────────────────────────────────────────────────────
   function formatar(segundos) {
     if (!isFinite(segundos) || segundos < 0) { return '0:00'; }
@@ -142,6 +154,8 @@
 
   function cartaoVisivel() { return !cartao.classList.contains('escondida'); }
 
+  function pularVisivel() { return !elPular.classList.contains('escondida'); }
+
   // ── Áudio e legenda ───────────────────────────────────────────────
   // Abre com a seta para baixo (ou a tecla amarela). Só mostra o que o vídeo e a TV realmente oferecem.
   var faixasAberto = false;
@@ -154,6 +168,16 @@
   elFaixas.id = 'player-faixas';
   elFaixas.className = 'faixas escondida';
   $('tela-player').appendChild(elFaixas);
+
+  // Botão "Pular abertura": mesmo lugar e mesmo visual do "Próximo episódio".
+  var elPular = document.createElement('div');
+  elPular.id = 'player-pular';
+  elPular.className = 'proximo escondida';
+  elPular.innerHTML = '<div class="pp-linha"><div class="pp-pilula pp-prim foco"><span class="pp-conteudo">' +
+    '<svg class="pp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l11 8-11 8z"/><rect x="17.6" y="4" width="2.6" height="16" rx="1"/></svg>' +
+    '<span class="pp-rotulo"></span></span></div></div>';
+  $('tela-player').appendChild(elPular);
+  var elPularRotulo = elPular.querySelector('.pp-rotulo');
 
   var elLegenda = document.createElement('div');
   elLegenda.id = 'player-legenda';
@@ -354,7 +378,7 @@
       if (k === TECLA.ESQ) { pular(-10, false); return true; }
       if (k === TECLA.DIR) { pular(10, false); return true; }
       if (k === TECLA.ENTER) {
-        if (cartaoVisivel()) { abrirProximo(true); } else { alternarPausa(); }
+        if (cartaoVisivel()) { abrirProximo(true); } else if (pularVisivel()) { pularAbertura(); } else { alternarPausa(); }
         return true;
       }
       if (k === TECLA.CIMA) { menuLinha = 0; }
@@ -595,6 +619,7 @@
   function ajustarCartao() {
     cartao.classList.toggle('com-controles', controlesVisiveis());
     cartao.classList.toggle('com-menu', controlesVisiveis() && menuModo);   // com os chips embaixo da barra, o cartão sobe mais
+    elPular.classList.toggle('com-menu', controlesVisiveis() && menuModo);
   }
 
   // ── Avançar e voltar ──────────────────────────────────────────────
@@ -734,6 +759,64 @@
     creditosRestante = restante;
     VLTV.creditos.gravarLocal(serieChave, restante, corrigindo);
     VLTV.creditos.enviar(dnsAtual(), serieChave, restante);
+  }
+
+  // ── Pular abertura / resumo ───────────────────────────────────────
+  function esconderPular() {
+    elPular.classList.add('escondida');
+    segAtivo = null;
+  }
+
+  // Chamado a cada episódio novo: pede os trechos ao TheIntroDB em segundo plano.
+  function iniciarAbertura() {
+    segmentos = [];
+    segPulado = null;
+    esconderPular();
+    var item = itens[idx];
+    if (!item || item.tipo !== 'series') { return; }
+    var minha = idPlay;
+    VLTV.abertura.buscar(item).then(function (lista) {
+      if (minha === idPlay && lista && lista.length > 0) { segmentos = lista; }
+    });
+  }
+
+  // Roda a cada atualização de tempo do vídeo.
+  function verificarAbertura() {
+    if (!ativo || segmentos.length === 0) { return; }
+    var d = motor.duracao();
+    var t = puloAlvo !== null ? puloAlvo : motor.tempo();
+    if (!isFinite(t)) { return; }
+
+    var achado = null;
+    for (var i = 0; i < segmentos.length; i++) {
+      var sg = segmentos[i];
+      var recemPulado = sg === segPulado && (new Date().getTime() - segPuladoMs) < 2500;
+      var cabe = !isFinite(d) || d <= 0 || sg.fim < d - 5;     // trecho maior que o vídeo: dado de outra versão, ignora
+      if (!recemPulado && cabe && t >= sg.ini - 1 && t < sg.fim - ABERTURA_FOLGA_FIM_S) { achado = sg; break; }
+    }
+    if (!achado) { if (segAtivo || pularVisivel()) { esconderPular(); } return; }
+
+    if (achado !== segAtivo) { segAtivo = achado; segDesde = t; }
+    if (t < segDesde) { segDesde = t; }
+    if (t - segDesde > ABERTURA_VISIVEL_S) { elPular.classList.add('escondida'); return; }
+
+    elPularRotulo.textContent = achado.tipo === 'recap' ? tx('Pular resumo', 'Skip recap') : tx('Pular abertura', 'Skip intro');
+    elPular.classList.remove('escondida');
+    ajustarCartao();
+  }
+
+  function pularAbertura() {
+    var sg = segAtivo;
+    if (!sg || !pularVisivel()) { return; }
+    segPulado = sg;
+    segPuladoMs = new Date().getTime();
+    esconderPular();
+    clearTimeout(timerPulo);
+    timerPulo = null;
+    puloAlvo = null;
+    puloSequencia = 0;
+    if (!motor.buscar(sg.fim)) { avisar(tx('Esta TV não conseguiu pular neste vídeo.', 'This TV could not skip in this video.')); return; }
+    if (motor.pausado()) { motor.play(); }
   }
 
   // ── Próximo episódio ──────────────────────────────────────────────
@@ -907,6 +990,7 @@
     esconderCartao();
     pararTimersProximo();
     iniciarCreditos();
+    iniciarAbertura();
     if (temProximo()) { timerProximo = setInterval(verificarProximo, 1000); }
 
     fecharFaixas();
@@ -931,6 +1015,8 @@
     clearTimeout(timerPulo);
     clearTimeout(timerAviso);
     pararTimersProximo();
+    esconderPular();
+    segmentos = [];
     puloAlvo = null;
     motor.parar();
     esconderLegenda();
@@ -972,6 +1058,7 @@
     aoTempo: function () {
       if (!ativo) { return; }
       if (controlesVisiveis()) { atualizarBarra(); }
+      verificarAbertura();
       var agora = new Date().getTime();
       if (agora - ultimoSalvo > INTERVALO_SALVAR_MS) {
         ultimoSalvo = agora;
@@ -996,6 +1083,7 @@
 
   elBotaoProximo.addEventListener('click', function () { abrirProximo(true); });
   elBotaoCreditos.addEventListener('click', function () { dispensarCartao(); });
+  elPular.addEventListener('click', function () { pularAbertura(); });
 
   // ── Controle remoto ───────────────────────────────────────────────
   function alternarPausa() {
@@ -1033,6 +1121,7 @@
     else if (k === TECLA.ENTER) {
       // Com o cartão do próximo episódio na tela, OK usa o botão em foco (por padrão, o próximo episódio).
       if (cartaoVisivel()) { if (cartaoFoco === 0) { dispensarCartao(); } else { abrirProximo(true); } }
+      else if (pularVisivel()) { pularAbertura(); }
       else { alternarPausa(); }
     }
     else if (k === TECLA.AMARELO) { abrirFaixas(); }

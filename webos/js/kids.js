@@ -13,7 +13,7 @@
   var CHAVE_SET = 'vltv_kids_set2';
   var CHAVE_CLS = 'vltv_kids_cls1';
   var VALIDADE_MS = 14 * 24 * 3600 * 1000;
-  var API = 'https://api.themoviedb.org/3';
+  var API = (window.VLTV && VLTV.config && VLTV.config.TMDB_URL) || '';   // a VPS repassa ao TMDB e coloca a chave
 
   // Categoria feita só para criança.
   var CAT_KIDS = /kids|infantil|infantis|crian[cç]|desenho|cartoon|toon|nick|gloob|baby|junior|pixar|turma da m[oô]nica|mickey|anima[cç]/i;
@@ -89,8 +89,7 @@
   }
 
   function chaveTmdb() {
-    var k = VLTV.config && VLTV.config.TMDB_API_KEY;
-    return (typeof k === 'string' && k.length > 10 && k.indexOf('__') !== 0) ? k : '';
+    return API ? 'via-vps' : '';   // a chave real fica só na VPS
   }
 
   // Baixa (em segundo plano, uma página por vez) os títulos populares de animação/família/infantil. Só uma vez a cada 14 dias.

@@ -83,15 +83,18 @@
   }
 
   // Envia a marcação para a VPS. Falha em silêncio (a cópia local já foi gravada).
+  // A TV não leva mais chave de app: ela prova que é um aparelho licenciado com o token de licença dela (o mesmo da
+  // consulta de licença). A VPS confere o token, limita quantos envios cada TV pode fazer e só então grava.
   function enviar(dns, serie, seg) {
     dns = dominio(dns);
     serie = idNumero(serie);
     var base = VLTV.config.VPS_URL;
-    if (!base || !dns || !serie || !valido(seg)) { return; }
+    var token = (VLTV.licenca && VLTV.licenca.token) ? VLTV.licenca.token() : '';
+    if (!base || !dns || !serie || !valido(seg) || !token) { return; }
     try {
       fetch(base + '/credits', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-app-key': VLTV.config.VPS_APP_KEY },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify({ domain: dns, series: serie, remaining_sec: seg })
       }).catch(function () { /* ignora */ });
     } catch (e) { /* ignora */ }

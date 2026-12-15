@@ -707,6 +707,39 @@
     itensTemps.forEach(function (li, i) { li.classList.toggle('sel', i === tempIdx); });
   }
 
+  // Muitos painéis mandam a sinopse da SÉRIE em todos os episódios. Texto igual ao da série, ou repetido em mais de um
+  // episódio, é marcado como "repetido": o TMDB troca pela sinopse verdadeira do episódio quando tiver; quando não tiver,
+  // o texto do painel continua aparecendo (nunca fica em branco).
+  var sinRepetidas = {};
+
+  function normSin(t) {
+    return String(t || '').toLowerCase().replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  }
+
+  function textoSinEpisodio(ep) {
+    var inf = ep.info || {};
+    return String(inf.plot || inf.description || '');
+  }
+
+  function calcularSinRepetidas() {
+    var cont = {};
+    var total = 0;
+    temporadas.forEach(function (t) {
+      t.episodios.forEach(function (ep) {
+        var n = normSin(textoSinEpisodio(ep));
+        total++;
+        if (n) { cont[n] = (cont[n] || 0) + 1; }
+      });
+    });
+    sinRepetidas = {};
+    if (total < 2) { return; }
+    [item.sinopse, elSinopse.textContent].forEach(function (x) {
+      var n = normSin(x);
+      if (n && cont[n]) { sinRepetidas[n] = true; }
+    });
+    for (var n in cont) { if (Object.prototype.hasOwnProperty.call(cont, n) && cont[n] > 1) { sinRepetidas[n] = true; } }
+  }
+
   function criarEpisodio(ep, i) {
     var numero = ep.episode_num || (i + 1);
     var inf = ep.info || {};
@@ -768,7 +801,9 @@
 
     var sin = document.createElement('div');
     sin.className = 'ep-sin';
-    sin.textContent = String(inf.plot || inf.description || '');
+    var textoSin = textoSinEpisodio(ep);
+    sin.textContent = textoSin;
+    li._sinRepetida = !!sinRepetidas[normSin(textoSin)];
     txt.appendChild(sin);
 
     li.appendChild(num);
@@ -782,6 +817,7 @@
     elEps._y = 0;
     elEps.style.transform = '';
     itensEps = [];
+    calcularSinRepetidas();
     // Lista ÚNICA e contínua com os episódios de todas as temporadas (igual à Netflix):
     // ao passar do último episódio de uma temporada para o primeiro da próxima, a lista só desliza.
     temporadas.forEach(function (t) {
@@ -823,7 +859,7 @@
         if (!m || !li) { return; }
         if (m.imagem) { li._tmdbImg = m.imagem; imagemEpisodio(li, m.imagem); }
         var elSin = li.querySelector('.ep-sin');
-        if (m.sinopse && elSin && !elSin.textContent) { elSin.textContent = m.sinopse; }
+        if (m.sinopse && elSin && (!elSin.textContent || li._sinRepetida)) { elSin.textContent = m.sinopse; li._sinRepetida = false; }
         if (!m.titulo) { return; }
         var generico = tituloEpisodio(ep, numero) === 'Episódio ' + numero;
         if (!ingles && !generico) { return; }

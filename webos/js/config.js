@@ -4,7 +4,7 @@ window.VLTV = window.VLTV || {};
 
 VLTV.config = {
   // Versão mostrada em Configurações (mantenha igual ao appinfo.json).
-  VERSAO: '1.5.10',
+  VERSAO: '1.5.11',
 
   // Contato de suporte mostrado em Configurações > Sobre (ex: 'suporte@seudominio.com'). Vazio = não mostra.
   SUPORTE: 'suporte@vltvplay.tech',
@@ -45,6 +45,12 @@ VLTV.config = {
   // Deixe false até testar numa TV Samsung de verdade; com false, o AVPlay entra só como reserva
   // quando a TV não consegue abrir o vídeo pelo caminho normal.
   AVPLAY_PRIMEIRO: false,
+
+  // Botão "Pular abertura" / "Pular resumo" no player. A marcação feita pelo próprio usuário (menu do player > bandeira) funciona sempre.
+  // true = além dela, consulta o TheIntroDB (banco aberto de aberturas, pelo ID do TMDB) para ter o ponto exato de cada episódio.
+  // ABERTURA_API_URLS: endereços do banco, tentados em ordem (a versão nova primeiro). Mudou a API? Troque só aqui.
+  ABERTURA_BANCO_ATIVO: true,
+  ABERTURA_API_URLS: ['https://api.theintrodb.org/v4', 'https://api.theintrodb.org/v3'],
 
   // Motor de reprodução. false = igual ao app antigo (só a tag <video>): é o modo seguro.
   // true = liga hls.js, mpegts.js, AVPlay (Samsung) e reconexão automática. Só ligue depois de testar na TV do cliente.
@@ -87,13 +93,11 @@ VLTV.config = {
 
   // Backend da VPS (o mesmo HomeApiClient do Android). Créditos aprendidos do botão "Próximo episódio":
   //   GET  {VPS_URL}/credits?domain=DNS&series=ID_DO_1o_EPISODIO  ->  { remaining_sec: N }
-  //   POST {VPS_URL}/credits  { domain, series, remaining_sec }  (cabeçalho x-app-key)
-  // A chave NÃO fica no código: o GitHub Actions troca o texto marcado abaixo pelo Secret VPS_APP_KEY ao gerar o .ipk.
-  // Atenção: o servidor precisa liberar CORS (Access-Control-Allow-Origin e, para o POST,
-  // Access-Control-Allow-Headers: Content-Type, x-app-key), senão a TV só usa o valor salvo nela.
+  //   POST {VPS_URL}/credits  { domain, series, remaining_sec }  (cabeçalho Authorization: Bearer <token de licença da TV>)
+  // Nenhuma chave fica no app: o gateway da VPS confere o token de licença, limita os envios de cada TV e só então grava.
+  // Atenção: o gateway precisa liberar CORS (Access-Control-Allow-Headers: Content-Type, Authorization).
   // Passa pelo gateway, que troca o "painel:ID" pelo DNS real antes de falar com o backend.
   VPS_URL: 'https://tv.vltvplay.tech',
-  VPS_APP_KEY: '__VPS_APP_KEY__',
 
   // Capas de Filmes e Séries reduzidas e guardadas pela VPS (serviço vltv-capas). Vazio = a TV busca direto no servidor.
   CAPAS_URL: 'https://tv.vltvplay.tech/capa/',
@@ -108,10 +112,10 @@ VLTV.config = {
   AOVIVO_URL: 'https://tv.vltvplay.tech/aovivo/',
   PLACAR_AUTOMATICO: true,
 
-  // TMDB (logos no lugar do nome na tela de detalhes). A chave NÃO fica no código: o GitHub Actions
-  // troca o texto abaixo pelo Secret TMDB_API_KEY na hora de gerar o .ipk (veja build-webos.yml).
-  // Sem o Secret, tudo funciona normalmente, só que sem logos (aparece o nome limpo).
-  TMDB_API_KEY: '__TMDB_API_KEY__',
+  // TMDB (logos, sinopses, idades, proteção de tela). A TV NÃO fala mais direto com o TMDB e NÃO leva chave nenhuma:
+  // ela chama a sua VPS (serviço vltv-tmdb) e a VPS repassa o pedido ao TMDB colocando a chave lá. Guarda as respostas por um tempo.
+  // Vazio = sem logos (aparece o nome limpo).
+  TMDB_URL: 'https://tv.vltvplay.tech/tmdb/3',
   // Imagens do TMDB servidas pela sua VPS (mesmo endereço do app Android).
   TMDB_IMAGENS_URL: 'https://cdn.vltvplay.tech',
   TMDB_TAMANHO_LOGO: 'w500',

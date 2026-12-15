@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var API = 'https://api.themoviedb.org/3';
+  var API = (window.VLTV && VLTV.config && VLTV.config.TMDB_URL) || '';   // a VPS repassa ao TMDB e coloca a chave
   var TIMEOUT_MS = 6000;
   var VALIDADE_SEM_LOGO_MS = 7 * 24 * 3600 * 1000;   // título sem logo: tenta de novo em 7 dias
   var PREFIXO = 'vltv_logo5_';   // 5: descarta logos/textos/capas antigos, que podiam ser de outro filme de mesmo nome (Street Fighter 1994 x 2026)
@@ -14,9 +14,9 @@
 
   function cfg() { return VLTV.config; }
 
+  // A chave real existe só na VPS. Aqui vai um texto fixo só para os endereços continuarem iguais (a VPS ignora e troca pela verdadeira).
   function chave() {
-    var k = cfg().TMDB_API_KEY;
-    return (typeof k === 'string' && k.length > 10 && k.indexOf('__') !== 0) ? k : '';
+    return API ? 'via-vps' : '';
   }
 
   function ativo() { return chave() !== ''; }
@@ -196,7 +196,7 @@
   // Português: só serve de reserva para a sinopse quando o painel não mandou nenhuma.
   // O que o TMDB devolve fica guardado na TV: sinopse encontrada nunca é pesquisada de novo.
   var PREFIXO_TXT = 'vltv_txt6_';
-  var PREFIXO_TEMP = 'vltv_temp4_';
+  var PREFIXO_TEMP = 'vltv_temp5_';   // 5: guarda também a sinopse em inglês dos episódios sem sinopse em português
   var VALIDADE_TXT_MS = 30 * 24 * 3600 * 1000;
   var filaTxt = [];
   var ativasTxt = 0;
@@ -287,13 +287,31 @@
     if (emAndamentoTemp[k]) { return emAndamentoTemp[k]; }
     var p = textos('series', id, nome).then(function (r) {
       if (!r || !r.tid) { return null; }
-      return pegarJson(API + '/tv/' + r.tid + '/season/' + numero + '?api_key=' + chave() + '&language=' + idiomaTmdb().lingua).then(function (j) {
+      var base = API + '/tv/' + r.tid + '/season/' + numero + '?api_key=' + chave() + '&language=';
+      var lingua = idiomaTmdb().lingua;
+      function ler(j) {
         var e = {};
         var lista = (j && j.episodes) || [];
         for (var i = 0; i < lista.length; i++) {
           var x = lista[i];
           if (x.episode_number !== null && x.episode_number !== undefined) { e[x.episode_number] = [x.name || '', x.still_path || '', x.overview || '']; }
         }
+        return e;
+      }
+      return pegarJson(base + lingua).then(function (j) {
+        var e = ler(j);
+        var falta = false;
+        for (var n in e) { if (Object.prototype.hasOwnProperty.call(e, n) && !e[n][2]) { falta = true; } }
+        if (!falta || lingua === 'en-US') { return e; }
+        // Episódio sem sinopse no idioma do app: usa a em inglês (melhor que ficar em branco).
+        return pegarJson(base + 'en-US').then(function (ing) {
+          var ei = ler(ing);
+          for (var m in e) {
+            if (Object.prototype.hasOwnProperty.call(e, m) && !e[m][2] && ei[m] && ei[m][2]) { e[m][2] = ei[m][2]; }
+          }
+          return e;
+        }, function () { return e; });
+      }).then(function (e) {
         try { window.localStorage.setItem(k, JSON.stringify({ e: e, t: new Date().getTime() })); } catch (z) { /* sem espaço */ }
         return montar(e);
       });

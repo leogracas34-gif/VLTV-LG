@@ -305,6 +305,8 @@
     reenviarParceiroPendente: reenviarParceiroPendente,
     ehAtivo: ehAtivo,
     ehParceiro: function () { return ehParceiro; },
+    // Token de licença desta TV (o mesmo que a VPS entregou no registro). Serve para provar à VPS que o aparelho é licenciado.
+    token: function () { var c = cache(); return (c && typeof c.token === 'string') ? c.token : ''; },
     loginAtual: function () { return { login: ler(CH_LOGIN) || '', modo: ler(CH_MODO) || '' }; },
     parceiroAtual: function () { return ler(CH_PARC) || ''; },
     avisos: avisos,

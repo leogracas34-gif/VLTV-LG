@@ -160,6 +160,8 @@ window.VLTV = window.VLTV || {};
     'Código da TV (ativação)': 'TV code (activation)',
     'Licença do aplicativo': 'App license',
     'Carregando...': 'Loading...',
+    'Reconectando...': 'Reconnecting...',
+    'Este canal não respondeu depois de várias tentativas, então o app parou de tentar. Troque de canal ou tente de novo em instantes.': 'This channel did not respond after several attempts, so the app stopped trying. Switch channels or try again in a moment.',
     'Bloqueia canais, filmes e séries adultos (+18) com uma senha de 4 dígitos. A senha padrão é 0000: crie a sua e escolha uma pergunta secreta para recuperar. Pressione OK para abrir (pede a senha).':
       'Blocks adult (+18) channels, movies and series with a 4-digit password. The default password is 0000: create your own and choose a secret question to recover it. Press OK to open (asks for the password).',
     'O que será apagado': 'What will be deleted',

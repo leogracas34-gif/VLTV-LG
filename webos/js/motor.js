@@ -1,11 +1,10 @@
 // VLTV Play | Motor de reprodução (LG e Samsung).
-// Em vez de só jogar o endereço na tag <video>, tenta vários caminhos até um funcionar:
-//   1) "nativo": a própria TV decodifica (mais leve, é o que sempre foi usado);
-//   2) "hls":    biblioteca hls.js  (listas .m3u8 que a TV não abre sozinha);
-//   3) "mpegts": biblioteca mpegts.js (TV ao vivo em .ts / MPEG-TS);
-//   4) "avplay": player nativo da Samsung (AVPlay) - só existe em TV Samsung.
-// Também: reconecta sozinho se o canal/filme travar, explica o motivo quando não toca
+// Toca pela tag <video> (o decodificador da própria TV: o mais leve e estável). Os formatos do canal
+// (ex.: m3u8 e ts) são tentados em ordem pela própria tag. Só na Samsung, o AVPlay (player nativo da Samsung) fica de
+// reserva quando a TV não abre o vídeo pela tag (ou vem antes, com AVPLAY_PRIMEIRO). Também: reconecta sozinho se o canal/filme travar
+// (com limite de tentativas e mensagem clara quando desiste), explica o motivo quando não toca
 // e lista as faixas de áudio e legenda quando o vídeo tem mais de uma.
+// As bibliotecas hls.js / mpegts.js continuam no arquivo, mas estão desligadas (ver avancado()). O AVPlay está ativo (Samsung).
 //
 // Uso:  var motor = VLTV.motor.criar(videoEl, { modo: 'live' | 'vod', aoPlaying: fn, ... });
 //       motor.abrir([url1, url2, ...], segundoInicial);   motor.parar();
@@ -71,15 +70,19 @@
     var s = (window.VLTV && VLTV.config && Number(VLTV.config.LIVE_TRAVOU_S)) || 25;
     return Math.max(8, s) * 1000;
   }
-  // Filme/série: 10 (era 4). Quando um DNS cai, o gateway manda um servidor diferente a cada pedido repetido; com vários DNS
+  // Filme/série: 10. Quando um DNS cai, o gateway manda um servidor diferente a cada pedido repetido; com vários DNS
   // fora do ar podem ser necessárias algumas repetições até achar um que funciona.
-  var MAX_RECONEXOES = { live: 8, vod: 10 };
+  // Canal ao vivo: 5 reconexões seguidas de um canal que estava tocando e travou.
+  var MAX_RECONEXOES = { live: 5, vod: 10 };
   var ESTAVEL_MS = 30000;                         // tocando tanto tempo sem problema zera as reconexões
   // Canal ao vivo que não abriu ou caiu: reconecta NA HORA. A 1ª reabertura é imediata, as seguintes são bem rápidas
-  // e depois se mantêm a cada 3 s (o app continua tentando sozinho; o tempo entre tentativas é curto, não o total).
-  var MAX_REABERTAS_LIVE = 40;
-  var PAUSAS_REABERTURA_MS = [0, 400, 1000, 2000];
-  function pausaReabertura(n) { return n < PAUSAS_REABERTURA_MS.length ? PAUSAS_REABERTURA_MS[n] : 3000; }
+  // e vão espaçando (até 4 s). Antes eram 40 reaberturas sem limite de tempo (podia passar de 10 minutos em "carregando").
+  // Agora o app tenta por no máximo LIMITE_TENTANDO_MS no total; se não abriu, PARA e mostra uma mensagem clara.
+  // Voltou a internet ou o usuário abriu o canal de novo: começa do zero.
+  var MAX_REABERTAS_LIVE = 15;
+  var LIMITE_TENTANDO_MS = 90000;
+  var PAUSAS_REABERTURA_MS = [0, 400, 1000, 2000, 3000];
+  function pausaReabertura(n) { return n < PAUSAS_REABERTURA_MS.length ? PAUSAS_REABERTURA_MS[n] : 4000; }
   // Reconexão de canal que estava tocando e travou/caiu: 1ª imediata, depois 400 ms, 1 s e no máximo 2 s.
   var PAUSAS_RECONEXAO_MS = [0, 0, 400, 1000];
   function pausaReconexao(n) { return n < PAUSAS_RECONEXAO_MS.length ? PAUSAS_RECONEXAO_MS[n] : 2000; }
@@ -87,11 +90,10 @@
   function agora() { return new Date().getTime(); }
   function tentar(f, padrao) { try { return f(); } catch (e) { return padrao; } }
   function cfg() { return (window.VLTV && VLTV.config) || {}; }
-  // MOTOR_AVANCADO = false (padrão): comportamento idêntico ao app antigo (só a tag <video>, mesmas esperas,
-  // sem bibliotecas, sem AVPlay, sem vigia de reconexão). true liga hls.js, mpegts.js, AVPlay e reconexão.
-  function avancado() { return !!cfg().MOTOR_AVANCADO; }
-  // DIAGNOSTICO = true: a mensagem de erro mostra o que foi tentado (ex.: m3u8: formato | ts: tempo).
-  function diagnostico() { return !!cfg().DIAGNOSTICO; }
+  // FIXO: o "motor avançado" (hls.js e mpegts.js trocando de caminho sozinhos) foi desligado de vez. O AVPlay da Samsung NÃO
+  // faz parte disso: continua ativo, de reserva (ver montarPlano). Com o motor avançado, quando o servidor tinha problema, ele achava que era a tag <video> que falhava e ficava trocando de
+  // caminho, e o resultado era o "carregando" sem parar. O código das bibliotecas continua no arquivo, mas nada o liga mais.
+  function avancado() { return false; }
   var ESPERA_SIMPLES_MS = { live: 12000, vod: 20000 };   // mesmas esperas da versão antiga
   // Filme/episódio: o PRIMEIRO endereço (o formato que o painel informa) não tem limite de tempo. Servidor de filmes
   // costuma demorar para começar a mandar o arquivo, e a tag <video> sozinha espera quanto for preciso. Só o erro de
@@ -160,7 +162,12 @@
       plano.push({ estrategia: estrategia, url: url, tipo: tipoDaUrl(url) });
     }
     if (!avancado()) {
+      // Tag <video> primeiro, em todas as TVs. Só na Samsung (onde existe o AVPlay) ele entra como RESERVA, depois da tag
+      // (ou antes, com AVPLAY_PRIMEIRO: true no config.js). Na LG o plano é só a tag <video>.
+      var comAvplay = avplayApi() ? urls : [];
+      if (cfg().AVPLAY_PRIMEIRO) { comAvplay.forEach(function (u) { add('avplay', u); }); }
       urls.forEach(function (u) { add('nativo', u); });
+      if (!cfg().AVPLAY_PRIMEIRO) { comAvplay.forEach(function (u) { add('avplay', u); }); }
       return plano;
     }
     var nativos = [];
@@ -224,7 +231,8 @@
   }
 
   // ── Motivo da falha, em português simples ───────────────────────────
-  function mensagemDaFalha(erros) {
+  // desistiu = true: o app já tentou várias vezes e parou (canal ao vivo).
+  function mensagemDaFalha(erros, desistiu) {
     var http = 0;
     var formato = false;
     var rede = false;
@@ -242,34 +250,11 @@
     if (http >= 500) { return 'O servidor está com problema (erro ' + http + '). Tente de novo em instantes.'; }
     if (http) { return 'O servidor respondeu com erro ' + http + '.'; }
     if (codec) { return 'A TV não conseguiu decodificar este vídeo ou o áudio dele (ex.: DTS).'; }
+    if (desistiu) { return 'Este canal não respondeu depois de várias tentativas, então o app parou de tentar. Troque de canal ou tente de novo em instantes.'; }
     if (soTempo) { return 'O servidor demorou demais para responder. Tente de novo.'; }
     if (rede) { return 'Sem resposta do servidor. Confira a internet da TV.'; }
     if (formato) { return 'Não foi possível reproduzir: formato não aceito pela TV ou conteúdo indisponível no servidor.'; }
     return 'Não foi possível reproduzir este vídeo.';
-  }
-
-  // Pergunta só o código de resposta do servidor (pede 1 byte e cancela). Se a TV/servidor não deixar, devolve 0.
-  function sondar(url, pronto) {
-    var feito = false;
-    function fim(c, ct) { if (!feito) { feito = true; pronto(c, ct || ''); } }
-    try {
-      var x = new XMLHttpRequest();
-      x.open('GET', url, true);
-      x.timeout = 4000;
-      x.setRequestHeader('Range', 'bytes=0-0');
-      x.onreadystatechange = function () {
-        if (x.readyState >= 2) {
-          var c = x.status || 0;
-          var ct = tentar(function () { return String(x.getResponseHeader('Content-Type') || '').split(';')[0]; }, '');
-          fim(c, ct);                               // antes do abort (o abort também dispara este evento)
-          tentar(function () { x.abort(); });
-        }
-      };
-      x.onerror = function () { fim(0); };
-      x.ontimeout = function () { fim(0); };
-      x.send();
-      setTimeout(function () { fim(0); }, 4500);
-    } catch (e) { fim(0); }
   }
 
   // ───────────────────────────────────────────────────────────────────
@@ -340,10 +325,9 @@
   // urls: endereços possíveis do mesmo conteúdo, do mais provável ao menos. inicioSeg: onde começar (filmes).
   P.abrir = function (urls, inicioSeg, reabertura) {
     this.parar(true);
-    if (!reabertura) { this.reabertas = 0; }
+    if (!reabertura) { this.reabertas = 0; this.inicioFalhas = 0; }
     this.ativo = true;
     this.urls = (urls || []).filter(function (u) { return !!u; });
-    this.infoSonda = '';
     this.plano = montarPlano(this.urls, this.modo);
     this.pos = -1;
     this.erros = [];
@@ -406,6 +390,12 @@
     if (this.pos >= this.plano.length) { this.falhar(); return; }
 
     var t = this.plano[this.pos];
+    // AVPlay como reserva: só entra se a tag <video> disse que a TV não abre/decodifica o vídeo (formato ou codec).
+    // Servidor lento ou fora do ar NÃO chama o AVPlay (ele não resolveria e só prolongaria o "carregando").
+    if (t.estrategia === 'avplay' && this.pos > 0) {
+      var tvNaoAbre = this.erros.some(function (e) { return e.estrategia === 'nativo' && (e.tipo === 'formato' || e.tipo === 'decodificacao'); });
+      if (!tvNaoAbre) { this.falhar(); return; }
+    }
     // Se todas as tentativas "nativas" só ficaram sem resposta (servidor parado), as outras também ficariam.
     if (t.estrategia !== 'nativo' && this.erros.length > 0) {
       var todasTempo = this.erros.every(function (e) { return e.tipo === 'tempo' && !e.dados; });
@@ -421,44 +411,30 @@
     this.camadaAvplay(false);
     tentar(function () { self.video.pause(); self.video.removeAttribute('src'); self.video.load(); });
 
-    // Canal ao vivo que não abriu (fonte do provedor caiu por um instante): tenta abrir de novo várias vezes, com pausa crescente.
+    // Canal ao vivo que não abriu (fonte do provedor caiu por um instante): tenta abrir de novo, com pausa crescente,
+    // mas com LIMITE: no máximo MAX_REABERTAS_LIVE vezes e LIMITE_TENTANDO_MS no total. Passou disso, para e avisa
+    // (antes ficava em "carregando / reconectando" sem fim).
     // Erro de acesso do servidor (401, 403, 404...) não melhora tentando de novo: esse mostra o motivo na hora.
     var acesso = this.erros.some(function (e) { return e.http && e.http >= 400 && e.http < 500; });
-    if (this.modo === 'live' && !acesso && (this.reabertas || 0) < MAX_REABERTAS_LIVE && this.urls.length) {
-      var urlsNovas = this.urls;
-      this.reabertas = (this.reabertas || 0) + 1;
-      var meuId = ++this.idTent;
-      if (this.cb.aoReconectando) { this.cb.aoReconectando('Reconectando... (' + this.reabertas + ')'); }
-      clearTimeout(this.timerReconectar);
-      this.timerReconectar = setTimeout(function () {
-        if (self.idTent !== meuId || self.ativo) { return; }   // o usuário já abriu outra coisa
-        self.abrir(urlsNovas, 0, true);
-      }, pausaReabertura(this.reabertas - 1));
-      return;
-    }
-
-    function avisar() {
-      var msg = mensagemDaFalha(self.erros);
-      if (diagnostico() && self.erros.length) {
-        var rastro = self.erros.map(function (e) {
-          return (e.estrategia || '?') + (e.ext ? '(' + e.ext + ')' : '') + ':' + (e.http ? 'HTTP ' + e.http : (e.tipo || '?'));
-        }).join(' | ');
-        msg += ' [' + rastro + (self.infoSonda ? ' || servidor: ' + self.infoSonda : '') + ']';
+    var desistiu = false;
+    if (this.modo === 'live' && !acesso && this.urls.length) {
+      var n = agora();
+      if (!this.inicioFalhas) { this.inicioFalhas = n; }
+      desistiu = (this.reabertas || 0) >= MAX_REABERTAS_LIVE || (n - this.inicioFalhas) > LIMITE_TENTANDO_MS;
+      if (!desistiu) {
+        var urlsNovas = this.urls;
+        this.reabertas = (this.reabertas || 0) + 1;
+        var meuId = ++this.idTent;
+        if (this.cb.aoReconectando) { this.cb.aoReconectando('Reconectando...'); }
+        clearTimeout(this.timerReconectar);
+        this.timerReconectar = setTimeout(function () {
+          if (self.idTent !== meuId || self.ativo) { return; }   // o usuário já abriu outra coisa
+          self.abrir(urlsNovas, 0, true);
+        }, pausaReabertura(this.reabertas - 1));
+        return;
       }
-      if (self.cb.aoFalha) { self.cb.aoFalha(msg); }
     }
-    // A tag <video> não diz o código HTTP. Se nenhum caminho soube o motivo, pergunta ao servidor
-    // (conteúdo bloqueado, plano vencido e arquivo inexistente ficam bem diferentes para o cliente).
-    var sabeMotivo = this.erros.some(function (e) { return !!e.http; });
-    if (sabeMotivo || this.erros.length === 0 || !this.urls.length || !diagnostico()) { avisar(); return; }
-    var meu = this.idTent;
-    sondar(this.urls[0], function (codigo, tipoConteudo) {
-      if (meu !== self.idTent || self.ativo) { return; }   // o usuário já abriu outra coisa
-      if (codigo >= 400) { self.erros.push({ estrategia: 'sonda', tipo: 'rede', http: codigo }); }
-      // Só para o diagnóstico: o que o servidor respondeu ao primeiro endereço (200/206 = entregou o arquivo e a TV é que não abriu).
-      self.infoSonda = codigo ? ('HTTP ' + codigo + (tipoConteudo ? ' ' + tipoConteudo : '')) : 'sem resposta legível';
-      avisar();
-    });
+    if (this.cb.aoFalha) { this.cb.aoFalha(mensagemDaFalha(this.erros, desistiu)); }
   };
 
   P.iniciar = function (t) {
@@ -598,7 +574,7 @@
     if (Math.abs(t - this.ultimoTempo) > 0.05) {
       this.ultimoTempo = t;
       this.ultimoMovimento = n;
-      if ((this.reconexoes > 0 || this.reabertas > 0) && this.inicioEstavel && n - this.inicioEstavel > ESTAVEL_MS) { this.reconexoes = 0; this.reabertas = 0; }
+      if ((this.reconexoes > 0 || this.reabertas > 0) && this.inicioEstavel && n - this.inicioEstavel > ESTAVEL_MS) { this.reconexoes = 0; this.reabertas = 0; this.inicioFalhas = 0; }
       return;
     }
     if (n - this.ultimoMovimento > travouMs(this.modo)) { this.reconectar('travou'); }
@@ -630,7 +606,7 @@
       var vv = this.video;
       tentar(function () { vv.pause(); vv.removeAttribute('src'); vv.load(); });
     }
-    if (this.cb.aoReconectando) { this.cb.aoReconectando('Reconectando... (' + this.reconexoes + ')'); }
+    if (this.cb.aoReconectando) { this.cb.aoReconectando('Reconectando...'); }
     var espera = pausaReconexao(this.reconexoes);
     clearTimeout(this.timerReconectar);
     this.timerReconectar = setTimeout(function () {
@@ -1020,12 +996,47 @@
     }
   };
 
+  // ── Aviso na tela do player (carregando / reconectando / erro) ───────────────────────────
+  // Usado pelo player de filmes e pelo de canais. "Carregando": anel discreto (e a logo do canal, se houver).
+  // "Reconectando": só uma pílula pequena embaixo, sem cobrir a imagem. Erro: cartão com ícone e a mensagem.
+  // Se o aviso pedido é igual ao que já está na tela, não redesenha (a animação não reinicia a cada evento da TV).
+  function desenharOverlay(el, texto, tipo, logo) {
+    if (!el) { return; }
+    var t = String(texto || '');
+    var modo = tipo === 'erro' ? 'erro' : (/^reconect/i.test(t) ? 'reconectando' : 'carregando');
+    var chave = modo + '|' + t + '|' + (modo === 'carregando' ? (logo || '') : '');
+    el.className = 'overlay ov-' + modo;
+    if (el.getAttribute('data-ov') === chave) { return; }
+    el.setAttribute('data-ov', chave);
+    while (el.firstChild) { el.removeChild(el.firstChild); }
+    var caixa = document.createElement('div');
+    caixa.className = 'ov-caixa';
+    if (modo === 'carregando' && logo) {
+      var img = document.createElement('img');
+      img.className = 'ov-logo';
+      img.alt = '';
+      img.onerror = function () { if (img.parentNode) { img.parentNode.removeChild(img); } };
+      img.src = logo;
+      caixa.appendChild(img);
+    }
+    var icone = document.createElement('div');
+    if (modo === 'erro') { icone.className = 'ov-aviso'; icone.textContent = '!'; }
+    else { icone.className = 'ov-anel'; }
+    caixa.appendChild(icone);
+    var txt = document.createElement('div');
+    txt.className = 'ov-txt';
+    txt.textContent = t;
+    caixa.appendChild(txt);
+    el.appendChild(caixa);
+  }
+
   window.VLTV = window.VLTV || {};
   VLTV.motor = {
     // opcoes: { modo, aoPlaying, aoEspera, aoPausa, aoTempo, aoMetadados, aoBuscou, aoFim, aoFalha(msg),
     //           aoReconectando(msg), aoLegenda(texto), aoFaixas }
     criar: function (video, opcoes) { return new Motor(video, opcoes); },
     mensagemDaFalha: mensagemDaFalha,
+    overlay: desenharOverlay,
     tipoDaUrl: tipoDaUrl
   };
 })();

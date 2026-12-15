@@ -221,9 +221,9 @@
     return itens.map(function (x) { return x.c; });
   }
 
+  // Carregando mostra a logo do canal (se o canal tiver); reconectando e erro seguem o desenho padrão do motor.
   function mostrarOverlay(texto, tipo) {
-    overlay.textContent = texto;
-    overlay.className = 'overlay' + (tipo ? ' ' + tipo : '');
+    VLTV.motor.overlay(overlay, texto, tipo, tocando && tocando.stream_icon ? tocando.stream_icon : '');
   }
 
   function esconderOverlay() { overlay.className = 'overlay escondida'; }

@@ -1,7 +1,72 @@
 /* VLTV Play | Estilos do motor de reprodução: menu de áudio/legenda, legenda do AVPlay e modo "vídeo atrás da página". */
 
-/* Mensagens longas de erro ("O servidor recusou o acesso...") precisam de respiro nas laterais. */
-.overlay { padding: 0 70px; line-height: 1.3; }
+/* ── Aviso na tela do player: carregando / reconectando / erro ────────────────────────────
+   Desenhado por VLTV.motor.overlay() (js/motor.js). Tamanhos em "em", então acompanham o tamanho do texto
+   (menor no player pequeno de canais, maior em tela cheia). Sem sombras pesadas nem filtros, para rodar leve na TV. */
+.overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  margin-top: 0;
+  padding: 0 70px;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.overlay.escondida { display: none !important; }
+
+.ov-caixa { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+
+.ov-anel {
+  width: 2em;
+  height: 2em;
+  border: 0.1em solid rgba(255, 255, 255, 0.16);
+  border-top-color: var(--destaque-claro);
+  border-radius: 50%;
+  -webkit-animation: bolinha-gira 0.9s linear infinite;
+  animation: bolinha-gira 0.9s linear infinite;
+}
+.ov-txt { font-size: 0.62em; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.78); text-shadow: 0 1px 4px #000; }
+.ov-anel + .ov-txt { margin-top: 0.7em; }
+
+/* Carregando: logo do canal (se houver) em cima do anel */
+.ov-logo { max-width: 6em; max-height: 3.4em; margin-bottom: 0.9em; object-fit: contain; opacity: 0.95; }
+
+/* Reconectando: pílula pequena embaixo; a imagem (ou o preto) continua visível */
+.overlay.ov-reconectando { align-items: flex-end; padding-bottom: 3em; }
+.ov-reconectando .ov-caixa {
+  flex-direction: row;
+  padding: 0.4em 1em 0.4em 0.8em;
+  border-radius: 2em;
+  background: rgba(12, 12, 16, 0.78);
+}
+.ov-reconectando .ov-anel { width: 1em; height: 1em; border-width: 0.09em; }
+.ov-reconectando .ov-txt { margin: 0 0 0 0.6em; font-size: 0.66em; color: #fff; text-shadow: none; }
+
+/* Erro: cartão com ícone e a mensagem (texto longo precisa de largura limitada para quebrar em linhas boas) */
+.ov-erro .ov-caixa {
+  max-width: 80%;
+  padding: 0.7em 1.1em 0.8em;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: rgba(12, 12, 16, 0.84);
+}
+.ov-aviso {
+  width: 1.7em;
+  height: 1.7em;
+  line-height: 1.55em;
+  border: 0.09em solid var(--erro);
+  border-radius: 50%;
+  color: var(--erro);
+  font-size: 1em;
+  font-weight: 700;
+}
+.ov-erro .ov-txt { margin-top: 0.5em; font-size: 0.7em; line-height: 1.35; letter-spacing: 0; color: #fff; text-shadow: none; }
 
 /* Menu de áudio e legenda */
 .faixas {

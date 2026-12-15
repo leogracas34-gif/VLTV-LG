@@ -41,20 +41,17 @@ VLTV.config = {
   // Se TODOS os canais estiverem com a hora errada pelo mesmo tanto, ajuste aqui (ex.: -3 se o guia está 3 h adiantado).
   EPG_AJUSTE_HORAS: 0,
 
-  // Player (só Samsung): true = usa o player nativo da Samsung (AVPlay) ANTES do da tag <video>.
-  // Deixe false até testar numa TV Samsung de verdade; com false, o AVPlay entra só como reserva
-  // quando a TV não consegue abrir o vídeo pelo caminho normal.
-  AVPLAY_PRIMEIRO: false,
-
   // Botão "Pular abertura" / "Pular resumo" no player. A marcação feita pelo próprio usuário (menu do player > bandeira) funciona sempre.
   // true = além dela, consulta o TheIntroDB (banco aberto de aberturas, pelo ID do TMDB) para ter o ponto exato de cada episódio.
   // ABERTURA_API_URLS: endereços do banco, tentados em ordem (a versão nova primeiro). Mudou a API? Troque só aqui.
   ABERTURA_BANCO_ATIVO: true,
   ABERTURA_API_URLS: ['https://api.theintrodb.org/v4', 'https://api.theintrodb.org/v3'],
 
-  // Motor de reprodução. false = igual ao app antigo (só a tag <video>): é o modo seguro.
-  // true = liga hls.js, mpegts.js, AVPlay (Samsung) e reconexão automática. Só ligue depois de testar na TV do cliente.
-  MOTOR_AVANCADO: false,
+  // Player: o app toca pela tag <video> (decodificador da TV). Não há mais chave de "motor avançado" nem de diagnóstico.
+  // Só Samsung: o player nativo da Samsung (AVPlay) fica de RESERVA, e só entra quando a TV não consegue abrir o vídeo pela tag
+  // (formato ou codec; servidor lento não chama o AVPlay). true = usa o AVPlay ANTES da tag <video>. Deixe false até testar
+  // numa TV Samsung de verdade. Na LG não existe AVPlay e esta chave não faz nada.
+  AVPLAY_PRIMEIRO: false,
 
   // Canal ao vivo: qual formato o app tenta PRIMEIRO. 'ts' = sinal original do provedor (costuma ser mais nítido);
   // 'm3u8' = HLS (o que o app usava antes). Se o 'ts' não abrir na TV, o app cai no m3u8 sozinho e, depois de 2 vezes
@@ -65,15 +62,12 @@ VLTV.config = {
   // Bom para testar a qualidade; false esconde.
   MOSTRAR_QUALIDADE: true,
 
-  // true = quando um vídeo não toca, a mensagem mostra o que foi tentado e o motivo (ajuda no suporte).
-  DIAGNOSTICO: false,
-
   // Canal ao vivo: quantos segundos a imagem pode ficar parada antes de o app derrubar a conexão e abrir o canal de novo.
   // Baixo demais (era 6) causa o ciclo "carregando / reconectando" quando o servidor engasga por um instante.
   LIVE_TRAVOU_S: 12,
 
   // Filme/série: true = se a imagem parar (ex.: o DNS caiu no meio do filme), o app pede de novo ao gateway e volta do mesmo
-  // ponto, mesmo com MOTOR_AVANCADO desligado. false = só o motor avançado faz isso.
+  // ponto. false = não reconecta filme/série sozinho.
   VOD_VIGIA: true,
   // Filme/série: segundos com a imagem parada antes de reconectar (mínimo 8). Seek em servidor lento pode demorar; 20 é seguro.
   VOD_TRAVOU_S: 20,

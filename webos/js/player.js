@@ -130,10 +130,7 @@
     return VLTV.idioma && VLTV.idioma.ehIngles && VLTV.idioma.ehIngles() ? en : pt;
   }
 
-  function mostrarOverlay(texto, tipo) {
-    overlay.textContent = texto;
-    overlay.className = 'overlay' + (tipo ? ' ' + tipo : '');
-  }
+  function mostrarOverlay(texto, tipo) { VLTV.motor.overlay(overlay, texto, tipo, ''); }
 
   function esconderOverlay() { overlay.className = 'overlay escondida'; }
 

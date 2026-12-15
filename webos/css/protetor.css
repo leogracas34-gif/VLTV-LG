@@ -1,0 +1,144 @@
+/* VLTV Play | Proteção de tela (capas que passam sozinhas quando a TV fica parada, estilo Netflix). Fonte: Inter (definida em style.css). */
+
+#protetor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: 9500;
+  overflow: hidden;
+  background: #000;      /* fundo sólido: cobre até o vídeo que a Samsung desenha atrás da página */
+  opacity: 0;
+  transition: opacity 0.4s ease;          /* saindo: rápido, o controle responde na hora */
+  font-family: var(--fonte);
+}
+#protetor.escondido { display: none; }
+#protetor.visivel { opacity: 1; transition: opacity 2.4s ease-in-out; }   /* entrando: o app escurece devagar */
+
+.pt-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  opacity: 0;
+  transition: opacity 2s ease-in-out;     /* troca de capa: uma dissolve na outra, bem suave */
+}
+.pt-slide.ativo { opacity: 1; }
+/* Primeira capa: só aparece depois que a tela já escureceu, para não dar susto */
+#protetor.primeiro .pt-slide.ativo { transition: opacity 2.6s ease-in-out 1.4s; }
+
+.pt-fundo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  background-color: #000;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.pt-grad {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  background:
+    linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.45) 22%, rgba(0, 0, 0, 0) 48%),
+    linear-gradient(to right, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.38) 30%, rgba(0, 0, 0, 0) 62%);
+}
+
+.pt-info {
+  position: absolute;
+  left: 150px;
+  bottom: 170px;
+  width: 820px;
+  opacity: 0;
+  transition: opacity 1.4s ease-in-out 0.9s;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+.pt-slide.ativo .pt-info { opacity: 1; }
+
+.pt-marca-peq {
+  font-family: var(--fonte);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 3px;
+  color: var(--texto, #f5f5f7);
+  margin-bottom: 19px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.pt-marca-nome span { color: var(--destaque-claro, #60a5fa); }
+/* Logo VL em cima e o nome embaixo (o tamanho do texto vem de protetor.js; a logo acompanha em "em") */
+.pt-marca-peq, .pt-marca {
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center;
+  width: -webkit-fit-content; width: fit-content;
+}
+.pt-marca-svg {
+  display: block;
+  width: 2.1em;
+  height: 2.1em;
+  margin-bottom: 0.4em;
+  -webkit-filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
+}
+.pt-marca-nome { padding-left: 0.12em; white-space: nowrap; }
+
+.pt-caixa-logo {
+  display: block;          /* altura = a da logo/título: o "VLTV PLAY" fica colado em cima, sem espaço sobrando */
+}
+.pt-logo {
+  display: block;
+  width: auto;             /* o tamanho certo é calculado em protetor.js (ajustarLogo) */
+  height: auto;
+  max-width: 640px;
+  max-height: 270px;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.7));
+}
+.pt-titulo-txt {
+  font-family: var(--fonte);
+  font-weight: 800;
+  font-size: 84px;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  color: #fff;
+  max-width: 800px;
+  overflow-wrap: normal;
+}
+
+.pt-generos {
+  margin-top: 26px;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.92);
+}
+.pt-linha {
+  margin-top: 12px;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+}
+
+.pt-marca {
+  position: absolute;
+  right: 90px;
+  bottom: 64px;
+  font-family: var(--fonte);
+  font-weight: 800;
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: 4px;
+  color: var(--texto, #f5f5f7);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+}

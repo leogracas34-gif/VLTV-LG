@@ -1,0 +1,17 @@
+/* VLTV Play | Home: cabeçalho (marca do app, hora, perfil, engrenagem) e banners.
+   Os banners ficaram mais altos: sobem até perto do cabeçalho (ficam 14px abaixo dele) e passam de 510 para 610 de altura. */
+#tela-home .topo { margin-top: -50px; }
+#tela-home .banner,
+#tela-home .destaque { margin-top: 14px; height: 610px; }
+
+/* Marca do app no canto esquerdo (no lugar do nome "VLTV PLAY"). Logo VL em vetor, 72x47 (do tamanho do avatar, 60px).
+   */
+#tela-home .logo-pequeno { display: block; line-height: 0; }
+#tela-home .logo-marca { display: block; width: 72px; height: 47px; -webkit-filter: saturate(1.35) brightness(1.18) drop-shadow(0 3px 6px rgba(0,0,0,.65)); filter: saturate(1.35) brightness(1.18) drop-shadow(0 3px 6px rgba(0,0,0,.65)); }
+
+/* Com a altura nova, o pôster do banner cresce junto */
+#tela-home.com-banner .bn-poster { width: 340px; height: 490px; }
+#tela-home.com-destaque .bn-poster { width: 280px; height: 420px; }
+#tela-home.com-destaque .bn-titulo-caixa { height: 170px; }
+#tela-home.com-destaque .bn-logo { max-height: 170px; }
+#tela-home .destaque .ds-conteudo { padding-bottom: 48px; }

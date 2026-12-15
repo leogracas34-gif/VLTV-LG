@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!-- Proteção de conteúdo: bloqueia plugins/objetos, troca de <base> e envio de formulários. O resto fica aberto de propósito
+       (os vídeos e listas vêm de servidores de qualquer endereço, http ou https). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src * http: https: ws: wss: data: blob: file: 'self' 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1">
+  <title>VLTV Play</title>
+  <script>
+    // Pacote 1280x720 (TVs Full HD): o layout é feito em 1920x1080, então encolhe tudo na mesma proporção.
+    // No pacote 1920x1080 a janela já tem 1920 de largura e nada muda.
+    (function () {
+      var w = window.innerWidth;
+      if (w && w < 1900) { document.documentElement.style.zoom = String(w / 1920); }
+    })();
+  </script>
+  <script src="js/tema.js"></script>
+  <script src="js/fonte.js"></script>
+  <link rel="stylesheet" href="css/fontes.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/motor.css">
+  <link rel="stylesheet" href="css/temas.css">
+  <link rel="stylesheet" href="css/home-ajuste.css">
+  <link rel="stylesheet" href="css/placar.css">
+  <link rel="stylesheet" href="css/selos.css">
+  <link rel="stylesheet" href="css/infantil.css">
+  <link rel="stylesheet" href="css/protetor.css">
+  <link rel="stylesheet" href="css/acabamento.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="vlx-caixa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#262932"/><stop offset="1" stop-color="#0d0e13"/></linearGradient><linearGradient id="vlx-borda" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b9dff" style="stop-color:var(--logo-claro,#5b9dff)"/><stop offset="1" stop-color="#1d3fbf" style="stop-color:var(--logo-escuro,#1d3fbf)"/></linearGradient><linearGradient id="vlx-prata" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9ea3ae"/></linearGradient><linearGradient id="vlx-verm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b9dff" style="stop-color:var(--logo-claro,#5b9dff)"/><stop offset="1" stop-color="#1d3fbf" style="stop-color:var(--logo-escuro,#1d3fbf)"/></linearGradient><clipPath id="vlx-clip"><rect x="2" y="2" width="96" height="96" rx="23"/></clipPath>
+    <g id="vlx-marca"><rect x="2" y="2" width="96" height="96" rx="23" fill="url(#vlx-caixa)" stroke="url(#vlx-borda)" stroke-width="2.4"/><g clip-path="url(#vlx-clip)"><path d="M52 0 L100 0 L100 52 Z" fill="#fff" fill-opacity=".055"/></g><path d="M8 24 L21 24 L29.5 54 L38 24 L51 24 L36.5 77 L22.5 77 Z" fill="url(#vlx-prata)" stroke="url(#vlx-prata)" stroke-width="1.2" stroke-linejoin="round"/><path d="M29.5 54 L38 24 L51 24 L36.5 77 L29.5 77 Z" fill="#3a3f4b" fill-opacity=".22"/><path d="M54.5 24 L66 24 L66 66 L86 66 L83 77 L54.5 77 Z" fill="url(#vlx-verm)" stroke="url(#vlx-verm)" stroke-width="1.2" stroke-linejoin="round"/><path d="M54.5 24 L58 24 L58 77 L54.5 77 Z" fill="#fff" fill-opacity=".14"/><path d="M71 31 L71 60 L92 45.5 Z" fill="url(#vlx-verm)" stroke="url(#vlx-verm)" stroke-width="2.4" stroke-linejoin="round"/><path d="M71 31 L92 45.5" stroke="#fff" stroke-opacity=".3" stroke-width="1" stroke-linecap="round"/></g>
+  </defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><mask id="av-mascara-amei" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="26"><rect x="0" y="0" width="36" height="26" fill="#fff"/><path transform="translate(0,3)" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round"/></mask></defs></svg>
+  <div id="app">
+
+    <!-- Tela de carregamento inicial -->
+    <section id="tela-carregando" class="tela">
+      <div class="logo logo-vl" role="img" aria-label="VLTV Play"><svg class="vl-marca" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg><span class="vl-nome">VLTV <span>PLAY</span></span></div>
+      <div id="carregando-bolinha" class="bolinha"></div>
+      <p id="carregando-msg" class="msg-suave">Iniciando...</p>
+      <p id="carregando-dica" class="msg-suave"></p>
+    </section>
+
+    <!-- Tela de aparelho não compatível -->
+    <section id="tela-incompativel" class="tela escondida">
+      <div class="logo logo-vl" role="img" aria-label="VLTV Play"><svg class="vl-marca" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg><span class="vl-nome">VLTV <span>PLAY</span></span></div>
+      <h1>Aparelho não compatível</h1>
+      <p id="incompativel-msg" class="msg-suave"></p>
+    </section>
+
+    <!-- Tela de licença: teste vencido, bloqueio ou sem conexão -->
+    <section id="tela-licenca" class="tela escondida">
+      <div class="logo logo-vl" role="img" aria-label="VLTV Play"><svg class="vl-marca" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg><span class="vl-nome">VLTV <span>PLAY</span></span></div>
+      <h1 id="lic-titulo">Ative o seu VLTV Play</h1>
+      <p id="lic-msg" class="msg-suave"></p>
+      <div id="lic-codigo-box" class="lic-codigo-box">
+        <div class="lic-rotulo">Código desta TV</div>
+        <div id="lic-codigo" class="lic-codigo">--------</div>
+      </div>
+      <p id="lic-site" class="msg-suave"></p>
+      <p id="lic-preco" class="lic-preco"></p>
+      <button id="lic-btn" type="button" class="botao">Já ativei — verificar</button>
+      <button id="lic-listas" type="button" class="botao lic-btn-sec escondida">Usar outra lista</button>
+    </section>
+
+    <!-- Tela de login -->
+    <section id="tela-login" class="tela escondida">
+      <div class="logo logo-vl" role="img" aria-label="VLTV Play"><svg class="vl-marca" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg><span class="vl-nome">VLTV <span>PLAY</span></span></div>
+      <div id="login-licenca" class="login-licenca"></div>
+
+      <div class="abas">
+        <button id="aba-usuario" type="button" class="aba" data-modo="usuario">Usuário</button>
+        <button id="aba-xtream" type="button" class="aba" data-modo="xtream">Xtream</button>
+        <button id="aba-m3u" type="button" class="aba" data-modo="m3u">Lista M3U</button>
+      </div>
+
+      <div class="campo" data-modos="xtream">
+        <label for="campo-servidor">Servidor ou código de parceiro</label>
+        <input id="campo-servidor" type="text" placeholder="http://servidor.com:8080  ou  código" readonly autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+
+      <div class="campo" data-modos="usuario xtream">
+        <label for="campo-usuario">Usuário</label>
+        <input id="campo-usuario" type="text" readonly autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+
+      <div class="campo" data-modos="usuario xtream">
+        <label for="campo-senha">Senha</label>
+        <div class="campo-linha">
+          <input id="campo-senha" type="password" readonly autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button id="btn-olho" type="button" class="btn-olho" aria-label="Mostrar senha">
+            <svg id="olho-aberto" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            <svg id="olho-fechado" class="escondida" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="campo" data-modos="m3u">
+        <label for="campo-m3u">Endereço da lista M3U</label>
+        <input id="campo-m3u" type="text" placeholder="http://servidor.com/lista.m3u" readonly autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+
+      <button id="btn-entrar" type="button" class="botao">Entrar</button>
+
+      <p id="login-status" class="status" role="status"></p>
+    </section>
+
+    <!-- Tela inicial (Home) -->
+    <div id="faixa-campanha" class="faixa-campanha escondida"></div>
+
+    <section id="tela-home" class="tela tela-topo escondida">
+      <header class="topo">
+        <!-- Marca do app: logo "VL" do Leandro (vetor SVG, nítido em qualquer tela). Cores fixas da marca, sem caixa nem borda. -->
+        <div class="logo-pequeno" role="img" aria-label="VLTV Play">
+          <svg class="logo-marca" viewBox="0 0 100 100" width="58" height="58" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg>
+          <span class="logo-nome">VLTV <span>PLAY</span></span>
+        </div>
+        <div class="topo-direita">
+          <div class="conta">
+            <div id="home-hora" class="hora"></div>
+            <div id="home-vencimento" class="conta-suave">-</div>
+            <div id="home-aviso" class="home-aviso escondida"></div>
+          </div>
+          <button id="btn-perfil" type="button" class="btn-perfil escondida" aria-label="Trocar de perfil" aria-haspopup="true"><span id="perfil-mini-caixa"></span><svg class="perfil-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5h14L12 17z"/></svg></button>
+          <button id="btn-config" type="button" class="btn-engrenagem" aria-label="Configurações">
+            <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="3.53 3.53"/><circle cx="24" cy="24" r="12" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="24" cy="24" r="4" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="banners" class="banners">
+        <button id="banner" type="button" class="banner vazio" aria-label="Destaque">
+          <span class="bn-vazio"><span class="bn-vazio-logo"><svg class="bn-vazio-marca" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#vlx-marca"/></svg><span class="bn-vazio-nome">VLTV <span>PLAY</span></span></span></span>
+          <span id="bn-fundo" class="bn-fundo desfocado"></span>
+          <span id="bn-fundo2" class="bn-fundo desfocado"></span>
+          <span class="bn-grad"></span>
+          <span id="bn-conteudo" class="bn-conteudo">
+            <span class="bn-texto">
+              <span class="bn-titulo-caixa">
+                <img id="bn-logo" class="bn-logo escondida" alt="">
+                <span id="bn-titulo" class="bn-titulo"></span>
+              </span>
+              <span id="bn-meta" class="bn-meta"></span>
+              <span class="bn-botao">
+                <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+                <span id="bn-botao-txt">ASSISTIR</span>
+              </span>
+            </span>
+            <span class="bn-poster"><img id="bn-poster" alt=""></span>
+          </span>
+          <span id="bn-pontos" class="bn-pontos"></span>
+        </button>
+        <button id="destaque" type="button" class="destaque escondida" aria-label="Destaque da semana">
+          <span id="ds-fundo" class="ds-fundo desfocado"></span>
+          <span class="ds-grad"></span>
+          <span class="ds-etiqueta">DESTAQUE DA SEMANA</span>
+          <span id="ds-conteudo" class="ds-conteudo">
+            <span class="bn-titulo-caixa ds-titulo-caixa">
+              <img id="ds-logo" class="bn-logo ds-logo escondida" alt="">
+              <span id="ds-titulo" class="bn-titulo ds-titulo"></span>
+            </span>
+            <span id="ds-meta" class="bn-meta ds-meta"></span>
+            <span id="ds-sinopse" class="ds-sinopse escondida"></span>
+            <span class="bn-botao ds-botao">
+              <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+              <span id="ds-botao-txt">ASSISTIR</span>
+            </span>
+          </span>
+        </button>
+        <!-- Placar de jogos (painel ADM > Banners da Home): mesmo espaço do destaque da semana -->
+        <button id="placar" type="button" class="destaque placar escondida" aria-label="Placar de jogos">
+          <span id="pl-fundo" class="pl-fundo"></span>
+          <span class="pl-grad"></span>
+          <span class="pl-conteudo">
+            <span id="pl-etiqueta" class="pl-etiqueta"></span>
+            <span class="pl-confronto">
+              <span class="pl-time">
+                <span class="pl-escudo-caixa"><img id="pl-escudo-casa" class="pl-escudo escondida" alt=""><span id="pl-sigla-casa" class="pl-sigla"></span></span>
+                <span id="pl-nome-casa" class="pl-nome"></span>
+              </span>
+              <span id="pl-centro" class="pl-centro"></span>
+              <span class="pl-time">
+                <span class="pl-escudo-caixa"><img id="pl-escudo-fora" class="pl-escudo escondida" alt=""><span id="pl-sigla-fora" class="pl-sigla"></span></span>
+                <span id="pl-nome-fora" class="pl-nome"></span>
+              </span>
+            </span>
+            <span id="pl-quando" class="pl-quando"></span>
+            <span id="pl-canal" class="pl-canal"></span>
+            <span class="bn-botao ds-botao pl-botao">
+              <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+              <span>ASSISTIR AO VIVO</span>
+            </span>
+          </span>
+          <span id="pl-pontos" class="pl-pontos"></span>
+        </button>
+      </div>
+
+      <nav class="tiles">
+        <button id="tile-live" type="button" class="tile">
+          <svg class="tile-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span class="tile-titulo">TV ao vivo</span>
+          <span class="tile-sub" data-sub="Canais e programação">Canais e programação</span>
+        </button>
+        <button id="tile-filmes" type="button" class="tile">
+          <svg class="tile-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.4"/><path d="M10 9l5 3-5 3z"/></svg>
+          <span class="tile-titulo">Filmes</span>
+          <span class="tile-sub" data-sub="Catálogo de filmes">Catálogo de filmes</span>
+        </button>
+        <button id="tile-series" type="button" class="tile">
+          <svg class="tile-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="14" height="10" rx="1.8"/><path d="M4 8v10.5a1.8 1.8 0 0 0 1.8 1.8H17"/><path d="M12 6.5l3 2-3 2z"/></svg>
+          <span class="tile-titulo">Séries</span>
+          <span class="tile-sub" data-sub="Temporadas e episódios">Temporadas e episódios</span>
+        </button>
+      </nav>
+
+      <footer class="rodape">
+        <button id="btn-listas" type="button" class="btn-discreto">Listas</button>
+        <button id="btn-sair" type="button" class="btn-discreto">Sair</button>
+      </footer>
+      <div id="ds-diag" class="ds-diag escondida"></div>
+    </section>
+
+    <!-- Confirmar saída -->
+    <div id="confirma-sair" class="confirma escondida">
+      <div class="confirma-caixa">
+        <h2>Deseja sair?</h2>
+        <p>A lista que está em uso será removida desta TV.</p>
+        <div class="confirma-botoes">
+          <button id="sair-nao" type="button" class="botao-conf">Cancelar</button>
+          <button id="sair-sim" type="button" class="botao-conf perigo">Sair</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sair do aplicativo (Voltar na Home). Pop-up próprio em HTML, exigido pela política da Samsung.
+         Diferente do "Deseja sair?" acima, que é o logout (remove a lista). -->
+    <div id="confirma-fechar" class="confirma escondida" role="dialog" aria-modal="true" aria-labelledby="fechar-titulo">
+      <div class="confirma-caixa">
+        <h2 id="fechar-titulo">Sair do aplicativo?</h2>
+        <p>Deseja fechar o VLTV Play?</p>
+        <div class="confirma-botoes">
+          <button id="fechar-nao" type="button" class="botao-conf">Não</button>
+          <button id="fechar-sim" type="button" class="botao-conf perigo">Sim</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Temporizador para dormir: aviso 1 minuto antes de fechar o aplicativo -->
+    <div id="aviso-sono" class="confirma escondida" role="dialog" aria-modal="true">
+      <div class="confirma-caixa">
+        <h2>Quer continuar assistindo?</h2>
+        <p id="aviso-sono-contagem">O aplicativo vai fechar em 60 segundos.</p>
+        <!-- Dois botões visíveis (em vez de explicar teclas): o cliente só escolhe e aperta OK. -->
+        <div class="confirma-botoes">
+          <button id="aviso-sono-continuar" type="button" class="botao-conf perigo">Continuar assistindo</button>
+          <button id="aviso-sono-fechar" type="button" class="botao-conf">Fechar agora</button>
+        </div>
+        <p class="aviso-sub">Use as setas para escolher e aperte OK.</p>
+      </div>
+    </div>
+
+    <!-- Lembrete de programa (criado no guia de programação) -->
+    <div id="aviso-lembrete" class="confirma escondida" role="dialog" aria-modal="true">
+      <div class="confirma-caixa">
+        <h2 id="aviso-lembrete-titulo">Seu programa vai começar</h2>
+        <p id="aviso-lembrete-texto" class="texto-quebra"></p>
+        <div class="confirma-botoes">
+          <button id="aviso-lembrete-ir" type="button" class="botao-conf perigo">Ir para o canal</button>
+        </div>
+        <p class="aviso-sub">OK: ir agora  •  Voltar: cancelar o lembrete</p>
+      </div>
+    </div>
+
+    <!-- Minhas listas -->
+    <section id="tela-listas" class="tela tela-topo escondida">
+      <div class="live">
+        <div class="painel ativo painel-listas">
+          <h2>Minhas listas</h2>
+          <div id="listas-abas" class="lst-abas"></div>
+          <ul id="listas-lista" class="lista"></ul>
+          <div id="listas-msg" class="listas-msg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Configurações -->
+    <section id="tela-config" class="tela tela-topo escondida">
+      <div class="live">
+        <div id="cfg-painel-menu" class="painel ativo painel-cfg-menu">
+          <h2>Configurações</h2>
+          <ul id="cfg-menu" class="lista"></ul>
+        </div>
+        <div class="painel painel-cfg-conteudo">
+          <h2 id="cfg-titulo"></h2>
+          <div id="cfg-conteudo" class="cfg-conteudo"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV ao vivo -->
+    <section id="tela-live" class="tela tela-topo escondida">
+      <div class="live">
+
+        <div id="painel-cats" class="painel ativo">
+          <h2>Categorias</h2>
+          <ul id="live-cats" class="lista"></ul>
+        </div>
+
+        <div id="painel-canais" class="painel">
+          <h2 id="live-canais-titulo">Canais</h2>
+          <ul id="live-canais" class="lista"></ul>
+        </div>
+
+        <div class="coluna-player">
+          <div id="live-player" class="player">
+            <video id="live-video" autoplay playsinline></video>
+            <div id="live-overlay" class="overlay escondida"></div>
+            <div id="live-info-cheio" class="info-cheio escondida"></div>
+            <div id="live-numero" class="live-numero escondida"></div>
+          </div>
+          <div class="info">
+            <div id="live-nome" class="info-nome"></div>
+            <div id="live-qualidade" class="info-linha info-qualidade escondida"></div>
+            <div id="live-agora" class="info-linha info-agora"></div>
+            <div id="live-descricao" class="info-desc"></div>
+            <div id="live-proximos" class="info-proximos"></div>
+          </div>
+          <div class="live-dicas">
+            <button id="live-btn-guia" type="button" class="chip-guia">Guia de programação</button>
+            <button id="live-btn-ordem" type="button" class="chip-guia chip-ordem">Ordem: Padrão</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Guia de programação em grade (aberto pela tecla azul/GUIA, ou ◄ ► em tela cheia) -->
+      <div id="guia" class="guia escondida"></div>
+    </section>
+
+    <!-- Catálogo de Filmes e Séries -->
+    <section id="tela-catalogo" class="tela tela-topo escondida">
+      <div class="live">
+
+        <div id="cat-painel-cats" class="painel ativo painel-cat">
+          <h2 id="cat-titulo-cats">Categorias</h2>
+          <ul id="cat-cats" class="lista"></ul>
+        </div>
+
+        <div id="cat-painel-grade" class="painel painel-grade">
+          <h2 id="cat-grade-titulo"></h2>
+          <div id="cat-busca-caixa" class="busca-caixa escondida">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+            <input id="cat-busca" type="text" placeholder="Digite o nome e aperte OK para abrir o teclado" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div id="cat-busca-status" class="busca-status escondida"></div>
+          <ul id="cat-grade" class="grade"></ul>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Detalhes de filmes e séries (estilo Netflix: informações à esquerda, fundo animado) -->
+    <section id="tela-detalhes" class="tela escondida">
+      <img id="det-fundo" class="det-fundo" alt="">
+      <img id="det-fundo2" class="det-fundo" alt="">
+      <div class="det-grad"></div>
+      <div id="det-grad-rolado" class="det-grad-rolado"></div>
+
+      <!-- Vista principal -->
+      <div id="det-principal" class="det-principal">
+        <div class="det-bloco">
+
+          <div class="det-titulo-caixa">
+            <img id="det-logo" class="det-logo escondida" alt="">
+            <div id="det-titulo" class="det-titulo"></div>
+          </div>
+
+          <div class="det-meta">
+            <span id="det-nota-bloco" class="det-nota escondida">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
+              <span id="det-nota"></span>
+            </span>
+            <span id="det-ano" class="escondida"></span>
+            <span id="det-genero" class="escondida"></span>
+            <span id="det-duracao" class="escondida"></span>
+            <span id="det-qual" class="det-tag">HD</span>
+            <span id="det-idade" class="idade-sel escondida"></span>
+          </div>
+
+          <div id="det-sinopse" class="det-sinopse"></div>
+          <div id="det-creditos" class="det-creditos"></div>
+
+          <div id="det-menu" class="det-menu">
+            <div id="det-menu-trilho" class="det-menu-trilho">
+            <div id="det-aval-topo" class="det-item det-aval-topo">
+              <span class="det-aval-ic" data-v="n"><svg class="av-ic baixo" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></span>
+              <span class="det-aval-ic" data-v="g"><svg class="av-ic " viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></span>
+              <span class="det-aval-ic" data-v="a"><svg class="av-ic amei" viewBox="0 0 36 26" width="48" height="35" fill="currentColor"><g mask="url(#av-mascara-amei)"><path transform="translate(12,-1)" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></g><path transform="translate(0,3)" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></span>
+            </div>
+            <div id="det-play" class="det-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
+              <span id="det-play-txt" class="det-item-txt">Assistir</span>
+              <span id="det-progresso" class="det-mini escondida"><span id="det-barra-cheia" class="det-mini-cheia"></span></span>
+              <span id="det-restam" class="det-restam"></span>
+            </div>
+            <div id="det-reiniciar" class="det-item escondida">
+              <svg class="tr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 3.5V8h4.5"/></svg>
+              <span class="det-item-txt">Assistir desde o início</span>
+            </div>
+            <div id="det-btn-eps" class="det-item escondida">
+              <svg class="tr" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="13.5" height="10" rx="1.6"/><path d="M4 8v10.5a1.6 1.6 0 0 0 1.6 1.6H17"/></svg>
+              <span class="det-item-txt">Episódios e mais</span>
+            </div>
+            <div id="det-btn-sug" class="det-item">
+              <svg class="tr" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/></svg>
+              <span class="det-item-txt">Títulos semelhantes</span>
+            </div>
+            <div id="det-fav" class="det-item">
+              <svg class="tr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
+              <span class="det-item-txt">Minha lista</span>
+            </div>
+            <div id="det-btn-cred" class="det-item">
+              <svg class="tr" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7.5 9.5h9M7.5 13h9M7.5 16.5h5"/></svg>
+              <span class="det-item-txt">Créditos e mais informações</span>
+            </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Episódios e mais: temporadas fixas à esquerda, episódios à direita -->
+      <div id="det-eps-tela" class="det-eps-tela escondida">
+        <div class="det-temps-col">
+          <div id="det-eps-nome" class="det-eps-nome"></div>
+          <div id="det-temps-janela" class="det-temps-janela">
+            <ul id="det-temps" class="det-temps"></ul>
+          </div>
+        </div>
+        <div id="det-aval" class="det-aval">
+          <div class="det-aval-botoes">
+            <div class="det-aval-btn" data-v="n"><svg class="av-ic baixo" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg><span id="av-n">Não é para mim</span></div>
+            <div class="det-aval-btn" data-v="g"><svg class="av-ic " viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg><span id="av-g">Gostei</span></div>
+            <div class="det-aval-btn" data-v="a"><svg class="av-ic amei" viewBox="0 0 36 26" width="48" height="35" fill="currentColor"><g mask="url(#av-mascara-amei)"><path transform="translate(12,-1)" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></g><path transform="translate(0,3)" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg><span id="av-a">Amei!</span></div>
+          </div>
+          <div id="det-aval-txt" class="det-aval-txt">Curtindo este título? A avaliação nos ajuda a saber se devemos recomendar títulos semelhantes.</div>
+        </div>
+        <div id="det-eps-janela" class="det-eps-janela">
+          <ul id="det-eps" class="det-eps"></ul>
+        </div>
+      </div>
+
+      <!-- Títulos semelhantes: o título aberto à esquerda, a lista de semelhantes à direita -->
+      <div id="det-sug-tela" class="det-sug-tela escondida">
+        <div class="det-temps-col">
+          <img id="det-sug-logo" class="det-sug-logo escondida" alt="">
+          <div id="det-sug-nome" class="det-eps-nome"></div>
+          <div id="det-sug-meta" class="det-sug-meta"></div>
+          <div class="det-sug-pilula"><span>Títulos semelhantes</span><span id="det-sug-qtd" class="det-sug-qtd"></span></div>
+        </div>
+        <div id="det-sug-janela" class="det-sug-janela">
+          <ul id="det-sug" class="det-sug"></ul>
+        </div>
+      </div>
+
+      <!-- Créditos e mais informações: opções à esquerda, os dados de cada uma à direita -->
+      <div id="det-cred-tela" class="det-cred-tela escondida">
+        <div class="det-temps-col">
+          <img id="det-cred-logo" class="det-sug-logo escondida" alt="">
+          <div id="det-cred-nome" class="det-eps-nome"></div>
+          <div id="det-cred-meta" class="det-sug-meta"></div>
+          <ul id="det-cred-menu" class="det-cred-menu"></ul>
+        </div>
+        <div id="det-cred-janela" class="det-cred-janela">
+          <div id="det-cred-conteudo" class="det-cred-conteudo"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Player de filmes e episódios -->
+    <section id="tela-player" class="tela escondida">
+      <video id="player-video" autoplay playsinline></video>
+      <div id="player-overlay" class="overlay escondida"></div>
+      <div id="player-aviso" class="player-aviso escondida"></div>
+
+      <!-- Próximo episódio (estilo Netflix): aparece perto do fim, com contagem regressiva -->
+      <div id="player-proximo" class="proximo escondida">
+        <div id="pp-temporada" class="pp-temporada escondida"></div>
+        <div id="pp-contagem" class="pp-contagem"></div>
+        <div class="pp-linha">
+          <div id="pp-creditos" class="pp-pilula pp-sec">
+            <svg class="pp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2.4H4zM4 10.8h16v2.4H4zM4 15.6h10v2.4H4z"/></svg>
+            <span class="pp-rotulo">Cancelar</span>
+          </div>
+          <div id="pp-botao" class="pp-pilula pp-prim foco">
+            <div id="pp-fill" class="pp-fill"></div>
+            <span class="pp-conteudo">
+              <svg class="pp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l11 8-11 8z"/><rect x="17.6" y="4" width="2.6" height="16" rx="1"/></svg>
+              <span class="pp-rotulo">Próximo episódio</span>
+              <span id="pp-titulo" class="pp-titulo"></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tela de pausa (estilo Netflix): só aparece com o vídeo pausado. Nome em cima, logo do título, e embaixo o ícone, tempo e barra -->
+      <div id="player-pausa" class="pausa escondida">
+        <div class="pausa-topo">
+          <div id="pa-nome" class="pa-nome"></div>
+          <div id="pa-ep" class="pa-ep escondida"></div>
+        </div>
+        <div class="pausa-logo">
+          <img id="pa-logo-img" class="pa-logo-img escondida" alt="">
+          <div id="pa-logo-txt" class="pa-logo-txt escondida"></div>
+        </div>
+        <div id="pa-aval" class="pausa-aval">
+          <div class="det-aval-botoes">
+            <div class="det-aval-btn" data-v="n"><svg class="av-ic baixo" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg><span>Não é para mim</span></div>
+            <div class="det-aval-btn" data-v="g"><svg class="av-ic " viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg><span>Gostei</span></div>
+            <div class="det-aval-btn" data-v="a"><svg class="av-ic amei" viewBox="0 0 36 26" width="48" height="35" fill="currentColor"><g mask="url(#av-mascara-amei)"><path transform="translate(12,-1)" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></g><path transform="translate(0,3)" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg><span>Amei!</span></div>
+          </div>
+          <div class="det-aval-txt">Curtindo este título? A avaliação nos ajuda a saber se devemos recomendar títulos semelhantes.</div>
+        </div>
+      </div>
+
+      <div id="player-controles" class="controles na-barra escondida">
+        <div id="player-titulo" class="ctrl-titulo"></div>
+        <div class="ctrl-linha">
+          <div id="player-icone" class="ctrl-icone">
+            <svg class="ic-play" width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M8 5.5v13l11-6.5z"/></svg>
+            <svg class="ic-pause" width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><rect fill="#000" x="6.5" y="5" width="3.8" height="14" rx="1"/><rect fill="#000" x="13.7" y="5" width="3.8" height="14" rx="1"/></svg>
+          </div>
+          <span id="player-tempo" class="ctrl-tempo">0:00</span>
+          <div class="barra-wrap">
+            <div class="barra"><div id="player-progresso" class="barra-cheia"></div></div>
+            <div id="player-previa" class="barra-previa escondida"></div>
+          </div>
+          <span id="player-duracao" class="ctrl-duracao"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Janela da senha (controle parental) -->
+    <div id="pin-overlay" class="pin-overlay escondida">
+      <div class="pin-caixa">
+        <h3 id="pin-titulo"></h3>
+        <p id="pin-sub" class="pin-sub"></p>
+        <div id="pin-pontos" class="pin-pontos"><span></span><span></span><span></span><span></span></div>
+        <div id="pin-teclado" class="pin-teclado"></div>
+        <button id="pin-esqueci" type="button" class="pin-link escondida">Esqueci a senha</button>
+        <div id="pin-form" class="pin-form escondida">
+          <div id="pin-perg" class="pin-perg"></div>
+          <input id="pin-resp" type="text" placeholder="Sua resposta" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div class="pin-botoes">
+            <button id="pin-btn-ok" type="button" class="pin-botao">Salvar</button>
+            <button id="pin-btn-cancelar" type="button" class="pin-botao">Cancelar</button>
+          </div>
+        </div>
+        <div id="pin-msg" class="pin-msg"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/marca.js"></script>
+  <script src="js/protecao.js"></script>
+  <script src="js/diagnostico.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/platform.js"></script>
+  <script src="js/dns.js"></script>
+  <script src="js/xtream.js"></script>
+  <script src="js/parceiro.js"></script>
+  <script src="js/licenca.js"></script>
+  <script src="js/m3u.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/armazem.js"></script>
+  <script src="js/painel.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/armazenamento.js"></script>
+  <script src="js/nuvem.js"></script>
+  <script src="js/avatares.js"></script>
+  <script src="js/perfil.js"></script>
+  <script src="js/creditos.js"></script>
+  <script src="js/abertura.js"></script>
+  <script src="js/parental.js"></script>
+  <script src="js/listas.js"></script>
+  <script src="js/titulo.js"></script>
+  <script src="js/tmdb.js"></script>
+  <script src="js/kids.js"></script>
+  <script src="js/indice.js"></script>
+  <script src="js/motor.js"></script>
+  <script src="js/guia.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/catalogo.js"></script>
+  <script src="js/detalhes.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/sono.js"></script>
+  <script src="js/lib/qrcode.js"></script>
+  <script src="js/ajustes.js"></script>
+  <script src="js/vpsdados.js"></script>
+  <script src="js/banner.js"></script>
+  <script src="js/selos.js"></script>
+  <script src="js/destaque.js"></script>
+  <script src="js/placar.js"></script>
+  <script src="js/protetor.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/manutencao.js"></script>
+</body>
+</html>

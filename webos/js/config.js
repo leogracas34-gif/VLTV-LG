@@ -64,13 +64,13 @@ VLTV.config = {
 
   // Canal ao vivo: quantos segundos a imagem pode ficar parada antes de o app derrubar a conexão e abrir o canal de novo.
   // Baixo demais (era 6) causa o ciclo "carregando / reconectando" quando o servidor engasga por um instante.
-  LIVE_TRAVOU_S: 12,
+  LIVE_TRAVOU_S: 25,
 
   // Filme/série: true = se a imagem parar (ex.: o DNS caiu no meio do filme), o app pede de novo ao gateway e volta do mesmo
   // ponto. false = não reconecta filme/série sozinho.
   VOD_VIGIA: true,
   // Filme/série: segundos com a imagem parada antes de reconectar (mínimo 8). Seek em servidor lento pode demorar; 20 é seguro.
-  VOD_TRAVOU_S: 20,
+  VOD_TRAVOU_S: 30,
 
   // Licença (teste grátis de 7 dias + ativação anual) e visual remoto: mesma VPS, por HTTPS.
   LICENCA_URL: 'https://api.vltvplay.tech',
@@ -139,7 +139,7 @@ VLTV.config = {
   PREPARO_CATALOGO: true,    // deixa as primeiras categorias de Filmes e Séries já baixadas
   PREPARO_CANAIS: true,      // deixa categorias e canais de TV ao vivo prontos
   // Quantas categorias de TV ao vivo são baixadas sozinhas em segundo plano (as outras carregam quando você abre). 0 = todas (como era antes).
-  LIVE_SYNC_MAX_CATEGORIAS: 40,   // quantas categorias a TV baixa sozinha e guarda (as outras são baixadas e guardadas quando você abre)
+  LIVE_SYNC_MAX_CATEGORIAS: 8,   // quantas categorias a TV baixa sozinha e guarda (as outras são baixadas e guardadas quando você abre)
   // Quanto tempo (ms) o controle precisa ficar parado para o trabalho PESADO em segundo plano (índice da pesquisa) andar.
   OCIOSO_MS: 5000,
   // Folga (ms) sem tecla para os passos leves (listas de categorias) andarem mesmo com o controle em uso.

@@ -5,9 +5,12 @@
 
   var CH_USUARIO = 'vltv_painel_de_';          // último painel visto de cada login
   var CH_RECARGA = 'vltv_painel_recarga';
-  var INTERVALO_MS = 30 * 1000;                // conferência de rotina com o app aberto
-  var MINIMO_ROTINA_MS = 10 * 1000;            // intervalo mínimo entre conferências (troca de tela)
-  var MINIMO_FALHA_MS = 4 * 1000;              // intervalo mínimo quando um canal/filme falha
+  var INTERVALO_MS = 5 * 1000;                 // conferência de rotina com o app aberto (era 30 s)
+  var INTERVALO_VIDEO_MS = 3 * 1000;           // idem, com TV ao vivo ou filme/série na tela (era 30 s)
+  var BATIDA_MS = 1000;                        // de quanto em quanto tempo o relógio é olhado
+  var MINIMO_ROTINA_MS = 2 * 1000;             // intervalo mínimo entre conferências (troca de tela)
+  var MINIMO_FALHA_MS = 1000;                  // intervalo mínimo quando um canal/filme falha
+  var ESPERA_RECARGA_MS = 300;                 // tempo do aviso na tela antes de recarregar (era 1200)
   // Tudo que a TV guarda ligado ao número (id) dos títulos e canais: no outro painel os números podem ser outros.
   var PREFIXOS = ['vltv_live_prep_', 'vltv_banner_cache', 'vltv_destaque_cache', 'vltv_logo5_', 'vltv_fundo5_',
     'vltv_fundos3_', 'vltv_txt6_', 'vltv_temp4_', 'vltv_epg1_', 'vltv_ficha4_', 'vltv_capa4_'];
@@ -63,13 +66,24 @@
     trocando = true;
     guardar(CH_RECARGA, String(agora));
     avisar();
-    setTimeout(function () { try { window.location.reload(); } catch (e) { /* ignora */ } }, 1200);
+    setTimeout(function () { try { window.location.reload(); } catch (e) { /* ignora */ } }, ESPERA_RECARGA_MS);
+  }
+
+  // TV ao vivo ou filme/série tocando: confere com mais frequência.
+  function emVideo() {
+    try {
+      var l = document.getElementById('tela-live');
+      var p = document.getElementById('tela-player');
+      return !!((l && !l.classList.contains('escondida')) || (p && !p.classList.contains('escondida')));
+    } catch (e) { return false; }
   }
 
   // falha = true: um canal ou filme acabou de dar erro, então a VPS confere o painel na mesma hora.
-  function conferir(falha) {
+  // minimoMs (opcional): intervalo mínimo desde a última conferência.
+  function conferir(falha, minimoMs) {
     var agora = new Date().getTime();
-    if (ocupado || trocando || agora - ultima < (falha ? MINIMO_FALHA_MS : MINIMO_ROTINA_MS)) { return; }
+    var minimo = minimoMs || (falha ? MINIMO_FALHA_MS : MINIMO_ROTINA_MS);
+    if (ocupado || trocando || agora - ultima < minimo) { return; }
     var s = VLTV.sessao.ler();
     if (!s || s.modo !== 'usuario' || !s.painel) { return; }
     ultima = agora;
@@ -89,7 +103,7 @@
       }, function () { ocupado = false; });
   }
 
-  setInterval(function () { if (!document.hidden) { conferir(false); } }, INTERVALO_MS);
+  setInterval(function () { if (!document.hidden) { conferir(false, emVideo() ? INTERVALO_VIDEO_MS : INTERVALO_MS); } }, BATIDA_MS);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { conferir(false); } });
 
   VLTV.painel = { conferir: conferir, aoEntrar: aoEntrar };

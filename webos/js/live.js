@@ -401,7 +401,7 @@
     var cid = cat.category_id;
     if (cacheCanais[cid]) {
       aplicarCanais(cacheCanais[cid], focar);
-      if (!categoriaFresca(cid)) { atualizarCat(cid); }       // velha: atualiza escondido, sem mexer na tela
+      if (!categoriaFresca(cid)) { atualizarNaTela(cid, id); }   // confere o painel e troca na tela se mudou
       return;
     }
 
@@ -415,7 +415,7 @@
         cacheCanais[cid] = reg.valor;
         cacheQuando[cid] = reg.t || 0;
         aplicarCanais(reg.valor, focar);
-        if (!categoriaFresca(cid)) { atualizarCat(cid); }
+        if (!categoriaFresca(cid)) { atualizarNaTela(cid, id); }
         return;
       }
       esqueletoLista(listaCanais, 9);
@@ -1390,8 +1390,98 @@
   function esperaTotalNoVideo() { return !!(VLTV.config && VLTV.config.SEGUNDO_PLANO_DURANTE_VIDEO === false); }
   function tocandoVideo() { return syncPausada || cheio; }
 
+  // "Fresca" = baixada depois que o usuário entrou na TV ao vivo (e há menos de 30 min). Assim, cada vez que ele volta
+  // em Canais o app confere o painel de novo: a lista guardada aparece na hora e a nova entra logo em seguida.
+  var entradaEm = 0;
   function categoriaFresca(id) {
-    return !!cacheCanais[id] && (new Date().getTime() - (cacheQuando[id] || 0)) < VALIDADE_CANAIS_MS;
+    var quando = cacheQuando[id] || 0;
+    return !!cacheCanais[id] && quando >= entradaEm && (new Date().getTime() - quando) < VALIDADE_CANAIS_MS;
+  }
+
+  function assinaturaCanais(lista) {
+    return lista.map(function (c) { return [c.stream_id, c.name, c.stream_icon, c.num].join('|'); }).join('\n');
+  }
+  function assinaturaCats(lista) {
+    return lista.map(function (c) { return [c.category_id, c.category_name].join('|'); }).join('\n');
+  }
+
+  // Confere a categoria que está na tela e troca a lista na hora se algo mudou no painel.
+  function atualizarNaTela(cid, req) {
+    buscarCat(cid, false).then(function (bruta) {
+      if (req !== idReqCanais || !bruta || bruta.length === 0) { return; }
+      var nova = ordenarCanais(VLTV.parental.filtrarItens(bruta, 'canais'));
+      if (assinaturaCanais(nova) === assinaturaCanais(canais)) { return; }
+      trocarListaNaTela(nova);
+    }, function () { /* sem rede: fica com a que já está na tela */ });
+  }
+
+  // Troca os canais sem perder o canal marcado nem interromper o que está tocando.
+  function trocarListaNaTela(nova) {
+    var marcado = canais[canalIdx] ? String(canais[canalIdx].stream_id) : '';
+    var eraDaTela = listaTocando === canais;
+    canais = nova;
+    canalIdx = 0;
+    renderizados = 0;
+    itensCanais = [];
+    liSelCanal = null;
+    liTocando = null;
+    esvaziar(listaCanais);
+    if (nova.length === 0) {
+      mensagemLista(listaCanais, 'Nenhum canal nesta categoria.');
+      if (foco === 'canais') { trocarFoco('cat'); }
+      return;
+    }
+    var i;
+    for (i = 0; i < nova.length; i++) {
+      if (String(nova[i].stream_id) === marcado) { canalIdx = i; break; }
+    }
+    if (eraDaTela && tocando) {
+      for (i = 0; i < nova.length; i++) {
+        if (String(nova[i].stream_id) === String(tocando.stream_id)) {
+          listaTocando = nova;
+          idxTocando = i;
+          tocando = nova[i];
+          break;
+        }
+      }
+    }
+    renderMais();
+    marcarCanal();
+    marcarTocando();
+    atualizarFoco();
+  }
+
+  // Ao entrar na TV ao vivo: confere se entrou, saiu ou mudou de nome alguma categoria.
+  function revalidarCategorias(abertura) {
+    var minha = prep;
+    VLTV.api.categoriasAoVivo().then(function (brutas) {
+      if (abertura !== idAbertura || prep !== minha || !brutas || brutas.length === 0) { return; }
+      var mudou = assinaturaCats(brutas) !== assinaturaCats(prep.brutas || []);
+      prep.brutas = brutas;
+      prep.quando = new Date().getTime();
+      if (!mudou) { return; }
+      var marcada = categorias[catIdx] && categorias[catIdx].category_id;
+      var naTela = categorias[catCarregada] && categorias[catCarregada].category_id;
+      categorias = montarCategorias(brutas);
+      renderCategorias();
+      var novaMarcada = -1;
+      var novaNaTela = -1;
+      categorias.forEach(function (c, i) {
+        if (c.category_id === marcada) { novaMarcada = i; }
+        if (c.category_id === naTela) { novaNaTela = i; }
+      });
+      catIdx = novaMarcada >= 0 ? novaMarcada : categoriaInicial(categorias);
+      catCarregada = novaNaTela;
+      marcarCategoria();
+      marcarCarregada();
+      if (novaNaTela < 0) {
+        if (foco === 'canais') { trocarFoco('cat'); }
+        carregarCanais(catIdx, false);
+      } else {
+        atualizarFoco();
+      }
+      gravarNoDisco();
+    }, function () { /* sem rede: fica com as categorias atuais */ });
   }
 
   function sincronizar() {
@@ -1470,6 +1560,7 @@
     var listaAtual = validarCacheLista();
     lerDoDisco();
     var minhaAbertura = ++idAbertura;
+    entradaEm = new Date().getTime();
     cheio = false;
     caixaPlayer.classList.remove('cheio');
     infoCheio.classList.add('escondida');
@@ -1529,7 +1620,7 @@
     if (prep.brutas) {
       // Já estava pronto (preparado ao abrir o app): abre completo, sem espera.
       mostrarCategorias(prep.brutas);
-      if ((new Date().getTime() - prep.quando) >= TTL_PREPARO_MS) { preparar(); }   // velho: atualiza escondido para a próxima vez
+      revalidarCategorias(minhaAbertura);   // confere o painel agora e atualiza a tela se mudou
       return;
     }
     if (prep.promessa) {

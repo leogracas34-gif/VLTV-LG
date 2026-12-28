@@ -4,7 +4,7 @@ window.VLTV = window.VLTV || {};
 
 VLTV.config = {
   // Versão mostrada em Configurações (mantenha igual ao appinfo.json).
-  VERSAO: '1.5.12',
+  VERSAO: '1.5.13',
 
   // Contato de suporte mostrado em Configurações > Sobre (ex: 'suporte@seudominio.com'). Vazio = não mostra.
   SUPORTE: 'suporte@vltvplay.tech',
@@ -152,7 +152,7 @@ VLTV.config = {
 
   // Cache do catálogo na TV: dentro desse tempo (ms) a TV nem confere o painel de novo.
   // Fora dele ela mostra o que está guardado e confere por trás.
-  CACHE_VALIDADE_MS: 600000,
+  CACHE_VALIDADE_MS: 30000,
 
   // Lista M3U: tamanho máximo aceito (a TV tem pouca memória).
   M3U_MAX_BYTES: 60000000,

@@ -23,6 +23,9 @@
     return ordemTsPrimeiro ? EXT_TS_PRIMEIRO : EXT_HLS_PRIMEIRO;
   }
   var TAMANHO_LOTE = 150;
+  var LISTA_GIGANTE = 1500;      // categoria maior que isto: não grava na TV, não sincroniza e não recarrega enquanto toca
+  var JANELA_LOGOS = 40;         // só as logos perto do cursor ficam na memória
+  function gigante(lista) { return !!lista && lista.length > LISTA_GIGANTE; }
   var TEMPO_INFO_MS = 4000;
   var ICONE_ESTRELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
   var CAT_FAV = { category_id: '__fav__', category_name: 'Favoritos', especial: 'fav' };
@@ -298,7 +301,8 @@
       var img = document.createElement('img');
       img.alt = '';
       img.onerror = function () { if (img.parentNode) { img.parentNode.removeChild(img); } };
-      img.src = canal.stream_icon;
+      img.setAttribute('data-logo', canal.stream_icon);   // quem carrega é o cuidarLogos()
+      img.style.visibility = 'hidden';
       li.appendChild(img);
     }
     var nome = document.createElement('span');
@@ -327,6 +331,24 @@
     renderizados = fim;
   }
 
+  // MEMÓRIA: carrega as logos ao redor do cursor e solta as que ficaram longe.
+  var comLogo = [];
+  function cuidarLogos() {
+    var ini = Math.max(0, canalIdx - JANELA_LOGOS);
+    var fim = Math.min(itensCanais.length, canalIdx + JANELA_LOGOS);
+    var novos = itensCanais.slice(ini, fim);
+    comLogo.forEach(function (li) {
+      if (novos.indexOf(li) !== -1) { return; }
+      var img = li.querySelector('img[data-logo]');
+      if (img) { img.removeAttribute('src'); img.style.visibility = 'hidden'; }
+    });
+    novos.forEach(function (li) {
+      var img = li.querySelector('img[data-logo]');
+      if (img && !img.getAttribute('src')) { img.src = img.getAttribute('data-logo'); img.style.visibility = ''; }
+    });
+    comLogo = novos;
+  }
+
   function marcarCanal() {
     while (renderizados < canais.length && renderizados <= canalIdx + 15) { renderMais(); }
     if (liSelCanal) { liSelCanal.classList.remove('sel'); liSelCanal.classList.remove('foco-estrela'); }
@@ -336,6 +358,7 @@
       if (focoEstrela && foco === 'canais') { liSelCanal.classList.add('foco-estrela'); }
       VLTV.rolar(liSelCanal);
     }
+    cuidarLogos();
   }
 
   function marcarTocando() {
@@ -1180,6 +1203,7 @@
       definirEstrela(false);
       if (liSelCanal) { liSelCanal.classList.add('sel'); }
     }
+    cuidarLogos();   // rolagem pelo ponteiro também carrega as logos
   });
 
   // Tela cheia: clicar na imagem mostra/esconde as informações (igual ao OK).
@@ -1283,7 +1307,7 @@
 
   function guardarCat(id, lista) {
     try {
-      if (!usaArmazem() || id === '__kids24__' || !lista || lista.length === 0) { return; }
+      if (!usaArmazem() || id === '__kids24__' || !lista || lista.length === 0 || gigante(lista)) { return; }
       VLTV.armazem.gravar(chaveCat(id), lista, true);        // true: não ocupa a memória das listas de Filmes e Séries
       var idx = lerIndice();
       idx[id] = new Date().getTime();
@@ -1295,7 +1319,7 @@
   function lerCat(id) {
     if (!usaArmazem() || id === '__kids24__') { return Promise.resolve(null); }
     return VLTV.armazem.ler(chaveCat(id), true).then(function (reg) {
-      return reg && Array.isArray(reg.valor) && reg.valor.length > 0 ? reg : null;
+      return reg && Array.isArray(reg.valor) && reg.valor.length > 0 && !gigante(reg.valor) ? reg : null;
     }, function () { return null; });
   }
 
@@ -1309,6 +1333,7 @@
     var p = chamada.then(function (lista) {
       delete emVoo[id];
       if (minhaLista === listaDoCache) {                       // não trocou de lista no meio do caminho
+        if (gigante(lista)) { cacheCanais = {}; cacheQuando = {}; }   // abre espaço: solta as outras categorias
         cacheCanais[id] = lista;
         cacheQuando[id] = new Date().getTime();
         guardarCat(id, lista);
@@ -1345,7 +1370,7 @@
       if (!prep.brutas) { return; }
       var cat = primeiraCategoriaReal(prep.brutas);
       var pacote = { t: new Date().getTime(), brutas: prep.brutas, catId: null, canais: null };
-      if (cat && cacheCanais[cat.category_id]) {
+      if (cat && cacheCanais[cat.category_id] && !gigante(cacheCanais[cat.category_id])) {
         var texto = JSON.stringify(cacheCanais[cat.category_id]);
         if (texto.length <= LIMITE_DISCO_CHARS) { pacote.catId = cat.category_id; pacote.canais = cacheCanais[cat.category_id]; }
       }
@@ -1407,6 +1432,7 @@
 
   // Confere a categoria que está na tela e troca a lista na hora se algo mudou no painel.
   function atualizarNaTela(cid, req) {
+    if (gigante(cacheCanais[cid])) { return; }   // baixar de novo dobraria a memória com o canal tocando
     buscarCat(cid, false).then(function (bruta) {
       if (req !== idReqCanais || !bruta || bruta.length === 0) { return; }
       var nova = ordenarCanais(VLTV.parental.filtrarItens(bruta, 'canais'));
@@ -1484,7 +1510,12 @@
     }, function () { /* sem rede: fica com as categorias atuais */ });
   }
 
+  function temGigante() {
+    return Object.keys(cacheCanais).some(function (k) { return gigante(cacheCanais[k]); });
+  }
+
   function sincronizar() {
+    if (temGigante()) { return; }
     if (syncRodando || !prep.brutas) { return; }
     var minha = prep;
     var fila = montarCategorias(minha.brutas).filter(function (c) {
@@ -1499,6 +1530,7 @@
 
     function proximo() {
       if (prep !== minha || (tocandoVideo() && esperaTotalNoVideo())) { syncRodando = false; return; }   // trocou de lista, ou vídeo tocando com a chave em false
+      if (temGigante()) { syncRodando = false; return; }
       if (buscasDoUsuario > 0) { setTimeout(proximo, 1000); return; }          // o usuário está esperando: ele passa na frente
       if (VLTV.segundoPlanoLivre && !VLTV.segundoPlanoLivre(true)) { setTimeout(proximo, 400); return; }   // passo leve: anda com o controle em uso, recua se a TV travar   // mexendo no controle: espera parar (baixar e ler a lista trava um instante)
       while (i < fila.length && categoriaProntaSync(fila[i].category_id)) { i++; }

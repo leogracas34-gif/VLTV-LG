@@ -639,6 +639,7 @@
           liveMaxLatencyDurationCount: 12,
           maxBufferLength: 30,
           maxMaxBufferLength: 60,
+          backBufferLength: 30,           // MEMÓRIA: sem isto o hls.js guarda todo o vídeo que já passou
           manifestLoadingTimeOut: 10000,
           manifestLoadingMaxRetry: 1,
           levelLoadingMaxRetry: 2,

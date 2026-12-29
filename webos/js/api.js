@@ -74,6 +74,22 @@
 
   function comoLista(dados) { return Array.isArray(dados) ? dados : []; }
 
+  // MEMÓRIA: o painel manda muitos campos por canal que o app não usa. Numa categoria com milhares de itens
+  // isso pesa a ponto de a TV fechar o app, então só ficam os campos usados nas telas.
+  var CAMPOS_CANAL = ['stream_id', 'name', 'stream_icon', 'num', 'category_id', 'epg_channel_id', 'is_adult', 'url'];
+  function enxugarCanais(dados) {
+    var lista = comoLista(dados);
+    for (var i = 0; i < lista.length; i++) {
+      var o = lista[i] || {};
+      var n = {};
+      for (var j = 0; j < CAMPOS_CANAL.length; j++) {
+        if (o[CAMPOS_CANAL[j]] !== undefined) { n[CAMPOS_CANAL[j]] = o[CAMPOS_CANAL[j]]; }
+      }
+      lista[i] = n;   // troca no próprio lugar: o objeto grande já pode ser liberado
+    }
+    return lista;
+  }
+
   // Quando a conta é uma lista M3U, os dados já estão na memória do app.
   // Perfil infantil, categoria que não é só de criança (Disney+, Animes...): confere os títulos no TMDB antes de mostrar.
   function kidsConferir(lista, tipo, categoriaId) {
@@ -321,7 +337,7 @@
     canaisAoVivo: function (categoriaId) {
       if (categoriaId === '__kids24__') { return VLTV.api.canaisInfantis(); }
       if (daLista()) { return pronto(VLTV.m3u.itens('ao_vivo', categoriaId)); }
-      return chamar('get_live_streams', '&category_id=' + enc(categoriaId)).then(comoLista);
+      return chamar('get_live_streams', '&category_id=' + enc(categoriaId)).then(enxugarCanais);
     },
 
     // Devolve até `limite` programas já limpos: [{ titulo, inicio, fim, iniTs, fimTs, descricao }, ...]

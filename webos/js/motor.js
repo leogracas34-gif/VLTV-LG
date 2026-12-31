@@ -104,6 +104,24 @@
   if (!memoria.semNativo) { memoria.semNativo = {}; }
   function gravarMemoria() { tentar(function () { localStorage.setItem(CH_MEMORIA, JSON.stringify(memoria)); }); }
 
+  // ── Formato que abriu o canal da última vez (por conta/servidor) ───────────────────────────────
+  // Fonte que só entrega TS: sem isto, TODO canal tentava HLS antes e só depois ia para o TS.
+  // A chave é um número calculado do endereço sem o canal (não grava usuário nem senha).
+  function chaveFonte(url) {
+    var base = String(url || '').split('#')[0].split('?')[0].replace(/\/[^\/]*$/, '');
+    var h = 5381;
+    for (var i = 0; i < base.length; i++) { h = ((h * 33) ^ base.charCodeAt(i)) >>> 0; }
+    return 'f' + h;
+  }
+  function preferidoPrimeiro(urls) {
+    var na = [], resto = [];
+    urls.forEach(function (u) {
+      var t = memoria.formatoLive && memoria.formatoLive[chaveFonte(u)];
+      (t && tipoDaUrl(u) === t ? na : resto).push(u);
+    });
+    return na.concat(resto);
+  }
+
   // ── Carregar as bibliotecas só quando precisar (deixa o app abrir mais rápido) ─────────────────
   var scripts = {};
   function carregarScript(src, pronto) {
@@ -162,6 +180,7 @@
       plano.push({ estrategia: estrategia, url: url, tipo: tipoDaUrl(url) });
     }
     if (!avancado()) {
+      if (modo === 'live') { urls = preferidoPrimeiro(urls); }
       // Tag <video> primeiro, em todas as TVs. Só na Samsung (onde existe o AVPlay) ele entra como RESERVA, depois da tag
       // (ou antes, com AVPLAY_PRIMEIRO: true no config.js). Na LG o plano é só a tag <video>.
       var comAvplay = avplayApi() ? urls : [];
@@ -540,6 +559,10 @@
       gravarMemoria();
     }
     this.estrategiaVencedora = t.estrategia;
+    if (this.modo === 'live') {
+      if (!memoria.formatoLive) { memoria.formatoLive = {}; }
+      memoria.formatoLive[chaveFonte(t.url)] = t.tipo;
+    }
     // Guarda o que funcionou (por modo: canal ao vivo / filme) para tentar primeiro na próxima vez.
     if (!memoria.venceu) { memoria.venceu = {}; }
     memoria.venceu[this.modo] = { estrategia: t.estrategia, tipo: t.tipo };
